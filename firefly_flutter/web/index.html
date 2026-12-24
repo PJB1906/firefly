@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="theme-color" content="#070e20">
+  <meta name="description" content="Two instruments, four worlds. Play an interactive science mystery solo or with your classroom.">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.png">
+  <title>Firefly · Mystery Planet</title>
+  <style>
+   body{margin:0;background:#070e20;color:#f5f8ff}
+   #start{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(circle at center,#172a4c,transparent 48%);text-align:center;font:600 26px system-ui}
+   #start i{display:block;width:14px;height:14px;border-radius:50%;background:#ffd16d;box-shadow:0 0 23px 6px #ffbe4c90;margin:0 auto 20px;animation:pulse 1.2s ease-in-out infinite alternate}
+   @keyframes pulse{to{transform:scale(.6);opacity:.7}}
+  </style>
+</head>
+<body><div id="start"><i></i>Firefly</div>
+<script>window.addEventListener("flutter-first-frame",()=>document.getElementById("start")?.remove());</script>
+<script src="flutter_bootstrap.js" async></script></body>
+</html>

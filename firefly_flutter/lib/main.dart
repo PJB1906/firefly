@@ -1,0 +1,124 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:firefly_core/firefly_core.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'client.dart';
+
+part 'controller.dart';
+part 'design.dart';
+part 'lobby.dart';
+part 'lab.dart';
+part 'board.dart';
+part 'art.dart';
+part 'transfer.dart';
+part 'landfall.dart';
+
+final messenger = GlobalKey<ScaffoldMessengerState>();
+final flight = ChangeNotifierProvider((ref) => Flight());
+void notice(String message) {
+  messenger.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
+}
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Local.open();
+  await initializeClient();
+  runApp(const ProviderScope(child: Firefly()));
+}
+
+class Firefly extends ConsumerWidget {
+  const Firefly({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(flight);
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Firefly · Mystery Planet',
+      scaffoldMessengerKey: messenger,
+      theme: ThemeData(
+        brightness: Brightness.dark,
+        fontFamily: 'DM Sans',
+        fontFamilyFallback: const ['Hindi'],
+        scaffoldBackgroundColor: ink,
+        useMaterial3: true,
+        colorScheme: const ColorScheme.dark(
+          primary: gold,
+          secondary: ice,
+          surface: panel,
+          onPrimary: ink,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: ink.withValues(alpha: .62),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+        ),
+        iconButtonTheme: const IconButtonThemeData(
+          style: ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size.square(46)),
+          ),
+        ),
+      ),
+      home: Builder(
+        builder: (ctx) {
+          Widget screen = switch (app.page) {
+            'host' => Setup(app),
+            'join' => Join(app),
+            'offline' => Transfer(app),
+            'lab' => Lab(app, key: ValueKey(app.job?['ticket'])),
+            'board' => app.room['planet'] != null ? Discovery(app) : Board(app),
+            _ => Lobby(app),
+          };
+          return PopScope(
+            canPop: app.page == 'home',
+            onPopInvokedWithResult: (didPop, result) {
+              if (!didPop) app.back();
+            },
+            child: Scaffold(
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: AnimatedSwitcher(
+                      duration: Duration(
+                        milliseconds: MediaQuery.disableAnimationsOf(ctx)
+                            ? 0
+                            : 340,
+                      ),
+                      transitionBuilder: (w, a) =>
+                          FadeTransition(opacity: a, child: w),
+                      child: KeyedSubtree(
+                        key: ValueKey('${app.page}-${app.room['planet']}'),
+                        child: screen,
+                      ),
+                    ),
+                  ),
+                  if (app.busy)
+                    const Positioned.fill(
+                      child: ColoredBox(
+                        color: Color(0x99061021),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

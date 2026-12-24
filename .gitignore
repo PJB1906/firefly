@@ -1,0 +1,32 @@
+# Files and directories created by pub
+.dart_tool/
+.packages
+
+# Pubspec overrides
+pubspec_overrides.yaml
+
+# Agents
+.dart_skills/
+.agents/
+.claude/
+.gemini/
+.cursor/
+.vscode/mcp.json
+.codex/
+.mcp.json
+
+# Serverpod Cloud CLI
+.scloud/
+/build/
+/.vscode/
+firefly_flutter/ios/
+firefly_flutter/macos/
+firefly_flutter/windows/
+firefly_flutter/linux/
+firefly_server/docker-compose.yaml
+firefly_server/Dockerfile
+*.jks
+*.keystore
+*.apk
+*.aab
+.env*

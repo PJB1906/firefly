@@ -1,0 +1,12 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - firefly_core
+  - firefly_client
+  - firefly_server
+  - firefly_flutter
+

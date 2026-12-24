@@ -1,0 +1,431 @@
+part of 'main.dart';
+
+const ink = Color(0xff070e20),
+    panel = Color(0xff131f37),
+    paper = Color(0xfff8f9ff),
+    muted = Color(0xffb6c5e0),
+    gold = Color(0xffffd16d),
+    ice = Color(0xff84dcff),
+    lilac = Color(0xffc1acff),
+    mint = Color(0xff7eeacb),
+    line = Color(0x30b5c7f6);
+const gap = SizedBox(height: 16),
+    small = SizedBox(height: 8),
+    space = SizedBox(width: 12);
+TextStyle face(
+  double size, {
+  Color color = paper,
+  bool display = false,
+  int weight = 500,
+  double? height,
+  double? tracking,
+}) => TextStyle(
+  fontFamily: display ? 'Bricolage' : 'DM Sans',
+  fontFamilyFallback: const ['Hindi'],
+  fontSize: size,
+  color: color,
+  height: height ?? (display ? 1.08 : 1.38),
+  letterSpacing: tracking ?? (display ? size * .005 : 0),
+  fontVariations: [ui.FontVariation('wght', weight.toDouble())],
+);
+Widget title(String text, {double size = 35, Color color = paper}) =>
+    Text(text, style: face(size, display: true, weight: 720, color: color));
+Widget copy(String text, {Color color = muted, double size = 15}) =>
+    Text(text, style: face(size, color: color));
+Widget tag(String text, {Color color = ice}) => Text(
+  text.toUpperCase(),
+  style: face(11.5, color: color, weight: 760, tracking: 1.7),
+);
+Widget box(
+  Widget child, {
+  Color? color,
+  Color border = line,
+  double pad = 20,
+}) => Container(
+  padding: EdgeInsets.all(pad),
+  decoration: BoxDecoration(
+    color: color ?? panel.withValues(alpha: .9),
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: border),
+  ),
+  child: child,
+);
+Widget stack(
+  List<Widget> children, {
+  CrossAxisAlignment align = CrossAxisAlignment.start,
+}) => Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: align,
+  children: children,
+);
+Widget action(
+  String label,
+  VoidCallback? run, {
+  IconData? icon,
+  bool secondary = false,
+  Color tint = gold,
+  bool wide = false,
+}) {
+  final button = FilledButton.icon(
+    onPressed: run,
+    icon: icon == null ? null : Icon(icon, size: 21),
+    label: Text(
+      label,
+      textAlign: TextAlign.center,
+      style: face(
+        15,
+        weight: 750,
+        color: run == null
+            ? muted
+            : secondary
+            ? paper
+            : ink,
+      ),
+    ),
+    style: FilledButton.styleFrom(
+      backgroundColor: secondary ? const Color(0xb5233351) : tint,
+      foregroundColor: secondary ? paper : ink,
+      disabledBackgroundColor: panel,
+      side: secondary ? const BorderSide(color: line) : null,
+      minimumSize: Size(wide ? double.infinity : 0, 52),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 14),
+    ),
+  );
+  return button;
+}
+
+Widget actions(List<Widget> children) => Wrap(
+  spacing: 10,
+  runSpacing: 10,
+  crossAxisAlignment: WrapCrossAlignment.center,
+  children: children,
+);
+
+class Header extends StatelessWidget {
+  final Flight app;
+  final bool home;
+  const Header(this.app, {super.key, this.home = false});
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    return Row(
+      children: [
+        if (!home)
+          IconButton(
+            onPressed: app.back,
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+        if (home || w > 470) ...[
+          const SizedBox.square(
+            dimension: 36,
+            child: CustomPaint(painter: Mark()),
+          ),
+          const SizedBox(width: 10),
+          title('Firefly', size: 27),
+        ],
+        const Spacer(),
+        if (app.saved && home && w >= 610)
+          TextButton.icon(
+            onPressed: app.resume,
+            icon: const Icon(Icons.history),
+            label: const Text('Resume'),
+          ),
+        if (home || app.page == 'lab' || app.page == 'offline')
+          TextButton(
+            onPressed: app.language,
+            child: Text(
+              app.hindi ? 'EN' : 'हिन्दी',
+              style: face(16, weight: 650),
+            ),
+          ),
+        IconButton(
+          onPressed: app.contrast,
+          tooltip: app.bright ? 'Night mode' : 'High contrast',
+          icon: Icon(
+            app.bright ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+            color: paper,
+            size: 22,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Mission guide',
+          onPressed: () => guide(context, app),
+          icon: const Icon(Icons.help_outline_rounded, size: 23),
+        ),
+      ],
+    );
+  }
+}
+
+void guide(BuildContext context, Flight app) {
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: panel,
+      title: title('Mission guide', size: 28),
+      content: SizedBox(
+        width: 450,
+        child: SingleChildScrollView(
+          child: stack([
+            tag('Gravity lab'),
+            small,
+            copy(
+              app.tr(
+                'Release a 25 cm pendulum. Five swings take 8 seconds on Mercury and Mars, or 5 on Earth and Venus. Our simulated clock rounds to whole seconds.',
+                '25 सेमी का लोलक छोड़ें। पाँच दोलन बुध और मंगल पर 8 सेकंड और पृथ्वी और शुक्र पर 5 सेकंड लेते हैं।',
+              ),
+            ),
+            gap,
+            tag('Orbit lab', color: lilac),
+            small,
+            copy(
+              app.tr(
+                'Compare three exposures. A moving object means a moon. Only Earth and Mars have moons. Check every sector before ruling them out.',
+                'तीन चित्र देखें। चलती हुई वस्तु उपग्रह का संकेत है। केवल पृथ्वी और मंगल के उपग्रह हैं। सभी क्षेत्रों की जाँच करें।',
+              ),
+            ),
+            gap,
+            tag('Classroom', color: gold),
+            small,
+            copy(
+              'Host a class, share your room code and assign one team per device. Offline teams can scan an assignment QR in the Android app, then show their result to the teacher.',
+            ),
+            gap,
+            copy(
+              'The mission uses an ideal pendulum and a simulated moon survey. An empty sector alone cannot rule out a moon.',
+            ),
+            gap,
+            actions([
+              for (final link in {
+                'Watch demo': '/releases/download/v1.0.0/Firefly-Demo.mp4',
+                'Get Android app':
+                    '/releases/download/v1.0.0/Firefly-Android.apk',
+                'Project & credits': '#readme',
+              }.entries)
+                TextButton.icon(
+                  onPressed: () async {
+                    final url = Uri.parse(
+                      'https://github.com/PJB1906/firefly${link.value}',
+                    );
+                    if (!await launchUrl(
+                      url,
+                      mode: LaunchMode.externalApplication,
+                    )) {
+                      notice('Open the Firefly release on GitHub.');
+                    }
+                  },
+                  label: Text(link.key),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                ),
+            ]),
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Got it'),
+        ),
+      ],
+    ),
+  );
+}
+
+class Scene extends StatelessWidget {
+  final Flight app;
+  final Widget child;
+  final double limit;
+  const Scene(this.app, this.child, {super.key, this.limit = 1120});
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 680;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!app.bright) ...[
+          Image.asset(
+            'assets/horizon.png',
+            fit: BoxFit.cover,
+            alignment: const Alignment(.56, 0),
+          ),
+          const ColoredBox(color: Color(0xe1071026)),
+          const Motes(),
+        ],
+        SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: narrow ? 10 : 34,
+                  vertical: 9,
+                ),
+                child: Header(app),
+              ),
+              if (app.page == 'board' &&
+                  (app.disconnected || app.queue.isNotEmpty))
+                Material(
+                  color: panel,
+                  child: ListTile(
+                    leading: const Icon(Icons.cloud_off),
+                    title: Text('${app.queue.length} pending · Reconnecting'),
+                    trailing: TextButton(
+                      onPressed: app.refresh,
+                      child: const Text('Retry'),
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (ctx, c) => SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: narrow ? 16 : 32,
+                      vertical: 18,
+                    ),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: limit,
+                          minHeight: math.max(0, c.maxHeight - 36),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [child],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class Split extends StatelessWidget {
+  final Widget left, right;
+  const Split(this.left, this.right, {super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => c.maxWidth < 810
+        ? stack([left, gap, right], align: CrossAxisAlignment.stretch)
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(flex: 6, child: left),
+              const SizedBox(width: 28),
+              Expanded(flex: 5, child: right),
+            ],
+          ),
+  );
+}
+
+class Mark extends CustomPainter {
+  const Mark();
+  @override
+  void paint(Canvas c, Size s) {
+    c.scale(s.width / 40);
+    c.translate(20, 19);
+    c.rotate(.48);
+    final light = Paint()..color = gold;
+    c.drawCircle(
+      const Offset(0, 10),
+      15,
+      Paint()
+        ..shader = ui.Gradient.radial(const Offset(0, 10), 15, [
+          gold.withValues(alpha: .55),
+          Colors.transparent,
+        ]),
+    );
+    for (final sign in [-1, 1]) {
+      c.save();
+      c.scale(sign.toDouble(), 1);
+      c.drawPath(
+        Path()
+          ..moveTo(3, 2)
+          ..cubicTo(4, -17, 23, -21, 17, -8)
+          ..quadraticBezierTo(14, -2, 3, 2),
+        Paint()..color = paper,
+      );
+      c.drawPath(
+        Path()
+          ..moveTo(5, 4)
+          ..quadraticBezierTo(18, -3, 17, 6)
+          ..quadraticBezierTo(16, 11, 5, 4),
+        light,
+      );
+      c.restore();
+    }
+    c.drawCircle(const Offset(0, -7), 3.2, light);
+    c.drawOval(
+      Rect.fromCenter(center: const Offset(0, 9), width: 7, height: 15),
+      light,
+    );
+  }
+
+  @override
+  bool shouldRepaint(Mark old) => false;
+}
+
+class Motes extends StatefulWidget {
+  const Motes({super.key});
+  @override
+  State<Motes> createState() => _MotesState();
+}
+
+class _MotesState extends State<Motes> with SingleTickerProviderStateMixin {
+  late final clock = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 20),
+  )..repeat();
+  @override
+  void dispose() {
+    clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: RepaintBoundary(child: CustomPaint(painter: _Lights(clock))),
+        );
+}
+
+class _Lights extends CustomPainter {
+  final Animation<double> clock;
+  _Lights(this.clock) : super(repaint: clock);
+  @override
+  void paint(Canvas c, Size s) {
+    final rnd = math.Random(8);
+    for (int i = 0; i < 64; i++) {
+      final phase = rnd.nextDouble() * math.pi * 2;
+      final time = clock.value * math.pi * 2 + phase;
+      final p = Offset(
+        s.width * rnd.nextDouble() + math.cos(time) * 24,
+        s.height * (1 - math.pow(rnd.nextDouble(), 2) * .84) +
+            math.sin(time * 2) * 28,
+      );
+      final a = .52 + .44 * math.sin(time * 3);
+      final r = rnd.nextDouble() * 1.9 + .45;
+      c.drawCircle(
+        p,
+        r * 5,
+        Paint()
+          ..shader = ui.Gradient.radial(p, r * 5, [
+            gold.withValues(alpha: a * .48),
+            Colors.transparent,
+          ]),
+      );
+      c.drawCircle(p, r, Paint()..color = gold.withValues(alpha: a));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Lights old) => false;
+}

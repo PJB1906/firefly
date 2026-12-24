@@ -1,0 +1,503 @@
+part of 'main.dart';
+
+class Lobby extends StatelessWidget {
+  final Flight app;
+  const Lobby(this.app, {super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (ctx, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      final phone = w < 730;
+      final edge = phone ? 22.0 : math.max(46.0, w * .071);
+      final fs = phone
+          ? math.min(64.0, w * .15)
+          : math.min(w * .079, math.min(126.0, h * .14));
+      final tr = app.tr;
+      final intro = stack([
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(width: 30, height: 2, color: gold),
+            space,
+            tag(tr('Science expedition', 'विज्ञान अभियान'), color: gold),
+          ],
+        ),
+        const SizedBox(height: 17),
+        Text.rich(
+          TextSpan(
+            text: tr('Mystery', 'रहस्यमय'),
+            children: [
+              TextSpan(text: tr('\nPlanet', ' ग्रह')),
+              const TextSpan(
+                text: '.',
+                style: TextStyle(color: gold),
+              ),
+            ],
+          ),
+          style: face(
+            fs,
+            display: true,
+            weight: 720,
+            height: app.hindi ? 1.14 : .96,
+            tracking: -fs * .004,
+          ),
+        ),
+        const SizedBox(height: 20),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: phone ? w : math.min(w * .42, 450),
+          ),
+          child: copy(
+            tr(
+              'Your lander lost its coordinates. Measure gravity and search for moons to discover where you landed.',
+              'आपका यान कहाँ उतरा? गुरुत्व मापें और उपग्रह खोजकर ग्रह की पहचान करें।',
+            ),
+            size: phone ? 16 : 18,
+            color: const Color(0xffd4e0f6),
+          ),
+        ),
+        const SizedBox(height: 26),
+        FilledButton.icon(
+          onPressed: () => app.launch(),
+          icon: const Icon(Icons.play_arrow_rounded, size: 27),
+          label: Text(
+            tr('Start solo mission', 'अकेले खेलें'),
+            style: face(17, color: ink, weight: 780),
+          ),
+          style: FilledButton.styleFrom(
+            backgroundColor: gold,
+            foregroundColor: ink,
+            padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 26),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+        ),
+        if (phone && app.saved)
+          TextButton.icon(
+            onPressed: app.resume,
+            icon: const Icon(Icons.history),
+            label: const Text('Resume mission'),
+          ),
+      ]);
+      Widget entry(
+        IconData icon,
+        Color color,
+        String label,
+        String subtitle,
+        String page,
+      ) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => app.go(page),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: phone ? 12 : 18,
+              vertical: phone ? 12 : 20,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 43,
+                  height: 43,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .13),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, color: color, size: 23),
+                ),
+                space,
+                Expanded(
+                  child: stack([
+                    Text(label, style: face(16, weight: 730)),
+                    if (phone || w > 970) copy(subtitle, size: 13),
+                  ]),
+                ),
+                const Icon(Icons.arrow_forward_rounded, size: 19, color: muted),
+              ],
+            ),
+          ),
+        ),
+      );
+      final choices = [
+        entry(
+          Icons.groups_2_outlined,
+          ice,
+          tr('Host a class', 'कक्षा बनाएँ'),
+          tr('Set up a shared mission', 'टीमों के लिए अभियान'),
+          'host',
+        ),
+        entry(
+          Icons.hub_outlined,
+          lilac,
+          tr('Join a team', 'टीम से जुड़ें'),
+          tr('Enter a room code', 'कक्षा कोड डालें'),
+          'join',
+        ),
+        entry(
+          Icons.qr_code_scanner_rounded,
+          gold,
+          tr('Offline lab', 'ऑफ़लाइन प्रयोग'),
+          tr('Scan an assignment', 'असाइनमेंट स्कैन करें'),
+          'offline',
+        ),
+      ];
+      final doors = ClipRRect(
+        borderRadius: BorderRadius.circular(23),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: box(
+            phone
+                ? stack([
+                    choices[0],
+                    const Divider(height: 1, color: line),
+                    choices[1],
+                    const Divider(height: 1, color: line),
+                    choices[2],
+                  ])
+                : Row(
+                    children: [
+                      for (final e in choices) ...[
+                        if (e != choices.first)
+                          Container(width: 1, height: 40, color: line),
+                        Expanded(child: e),
+                      ],
+                    ],
+                  ),
+            pad: 5,
+            color: const Color(0xad101932),
+          ),
+        ),
+      );
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (phone)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: math.min(h * .57, 460),
+              child: Image.asset(
+                'assets/horizon.png',
+                fit: BoxFit.cover,
+                alignment: const Alignment(.81, 0),
+              ),
+            )
+          else
+            Image.asset(
+              'assets/horizon.png',
+              fit: BoxFit.cover,
+              alignment: const Alignment(.48, .28),
+            ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: phone
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0x99061020),
+                        Colors.transparent,
+                        ink,
+                        ink,
+                      ],
+                      stops: [0, .17, math.min(.57, 450 / h), 1],
+                    )
+                  : const LinearGradient(
+                      colors: [
+                        Color(0x86051023),
+                        Color(0x38061024),
+                        Colors.transparent,
+                      ],
+                      stops: [0, .4, .7],
+                    ),
+            ),
+          ),
+          if (app.bright) const ColoredBox(color: Color(0x63000818)),
+          const Motes(),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, view) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: view.maxHeight),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      edge,
+                      phone ? 12 : 24,
+                      edge,
+                      phone ? 24 : 32,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Header(app, home: true),
+                        Padding(
+                          padding: EdgeInsets.only(
+                            top: phone ? math.min(223, h * .26) : 34,
+                            bottom: phone ? 28 : 44,
+                          ),
+                          child: TweenAnimationBuilder<double>(
+                            duration: const Duration(milliseconds: 800),
+                            curve: Curves.easeOutCubic,
+                            tween: Tween(begin: 0, end: 1),
+                            builder: (_, v, child) => Transform.translate(
+                              offset: Offset(0, (1 - v) * 20),
+                              child: Opacity(opacity: v, child: child),
+                            ),
+                            child: intro,
+                          ),
+                        ),
+                        doors,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class Setup extends StatefulWidget {
+  final Flight app;
+  const Setup(this.app, {super.key});
+  @override
+  State<Setup> createState() => _SetupState();
+}
+
+class _SetupState extends State<Setup> {
+  int teams = 2, count = 10, target = -1, minutes = 20;
+  final goal = TextEditingController(
+    text: 'Find the planet from gravity and moon observations.',
+  );
+  @override
+  void dispose() {
+    goal.dispose();
+    super.dispose();
+  }
+
+  Widget stepper(
+    String name,
+    int current,
+    int low,
+    int high,
+    ValueChanged<int> set,
+  ) => Row(
+    children: [
+      Expanded(child: copy(name, color: paper)),
+      IconButton(
+        tooltip: 'Decrease $name',
+        onPressed: current > low
+            ? () => setState(() => set(current - 1))
+            : null,
+        icon: const Icon(Icons.remove_circle_outline),
+      ),
+      SizedBox(width: 43, child: Center(child: title('$current', size: 21))),
+      IconButton(
+        tooltip: 'Increase $name',
+        onPressed: current < high
+            ? () => setState(() => set(current + 1))
+            : null,
+        icon: const Icon(Icons.add_circle_outline),
+      ),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) {
+    final app = widget.app;
+    return Scene(
+      app,
+      Split(
+        stack([
+          tag('Teacher studio', color: gold),
+          small,
+          title('Host a class', size: 41),
+          gap,
+          box(
+            stack([
+              TextField(
+                controller: goal,
+                onChanged: (_) => setState(() {}),
+                maxLength: 130,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Learning goal'),
+              ),
+              actions([
+                for (final size in [10, 25, 50])
+                  ChoiceChip(
+                    label: Text('$size students'),
+                    selected: count == size,
+                    onSelected: (_) => setState(() {
+                      count = size;
+                      teams = size ~/ 5;
+                    }),
+                  ),
+              ]),
+              small,
+              stepper('Students', count, teams, 100, (n) => count = n),
+              stepper(
+                'Team devices',
+                teams,
+                2,
+                math.min(count, 10),
+                (n) => teams = n,
+              ),
+              stepper('Minutes', minutes, 5, 60, (n) => minutes = n),
+              gap,
+              DropdownButtonFormField<int>(
+                initialValue: -1,
+                decoration: const InputDecoration(
+                  labelText: 'Private destination',
+                ),
+                items: [
+                  const DropdownMenuItem(value: -1, child: Text('Surprise me')),
+                  for (final w in worlds)
+                    DropdownMenuItem(value: w.index, child: Text(w.label)),
+                ],
+                onChanged: (n) => setState(() => target = n!),
+              ),
+            ]),
+          ),
+        ]),
+        box(
+          stack([
+            const Icon(Icons.auto_awesome_rounded, size: 33, color: gold),
+            gap,
+            title('Flight director', size: 29),
+            small,
+            copy(
+              '$count students · $teams teams · up to ${(count / teams).ceil()} per phone',
+            ),
+            gap,
+            tag(GoalModel.shared.infer(goal.text).label, color: gold),
+            small,
+            copy(GoalModel.shared.infer(goal.text).prompt, color: paper),
+            gap,
+            for (final i in [0, 1])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: box(
+                  stack([
+                    tag(
+                      i == 0 ? 'Gravity lab' : 'Orbit lab',
+                      color: i == 0 ? ice : lilac,
+                    ),
+                    small,
+                    copy(
+                      'Teams ${[for (int n = i + 1; n <= teams; n += 2) n].join(', ')}',
+                      color: paper,
+                    ),
+                    small,
+                    copy(
+                      i == 0
+                          ? teams == 2
+                                ? 'Time five complete swings.'
+                                : 'Repeat the five-swing trial with different masses.'
+                          : teams < 4
+                          ? 'Survey the whole sky in three exposures.'
+                          : 'Divide the sky into ${teams ~/ 2} sectors and compare exposures.',
+                      size: 14,
+                    ),
+                  ]),
+                  pad: 15,
+                  color: ink,
+                ),
+              ),
+            copy(
+              '${(minutes * .6).floor()} min to explore · ${minutes - (minutes * .6).floor()} min to pool evidence and vote.',
+            ),
+            gap,
+            action(
+              'Launch classroom',
+              () => app.launch(
+                teams: teams,
+                count: count,
+                target: target,
+                single: false,
+                goal: '$minutes min · ${goal.text.trim()}',
+              ),
+              icon: Icons.rocket_launch_outlined,
+              wide: true,
+            ),
+          ]),
+        ),
+      ),
+      limit: 990,
+    );
+  }
+}
+
+class Join extends StatefulWidget {
+  final Flight app;
+  const Join(this.app, {super.key});
+  @override
+  State<Join> createState() => _JoinState();
+}
+
+class _JoinState extends State<Join> {
+  int team = 1;
+  final code = TextEditingController();
+  @override
+  void dispose() {
+    code.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    final pin = code.text.trim().toUpperCase();
+    if (pin.length != 7) {
+      notice('Enter the seven-character room code.');
+      return;
+    }
+    widget.app.join(pin, team);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scene(
+    widget.app,
+    box(
+      stack([
+        tag('Classroom'),
+        gap,
+        title('Join a team'),
+        small,
+        copy(
+          'Enter the code on the teacher’s board and select your assigned number.',
+        ),
+        gap,
+        TextField(
+          controller: code,
+          maxLength: 7,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: 'Room code'),
+          onSubmitted: (_) => submit(),
+        ),
+        DropdownButtonFormField(
+          initialValue: 1,
+          decoration: const InputDecoration(labelText: 'Team number'),
+          items: [
+            for (int i = 1; i <= 10; i++)
+              DropdownMenuItem(value: i, child: Text('Team $i')),
+          ],
+          onChanged: (n) => team = n!,
+        ),
+        gap,
+        action('Join mission', submit, icon: Icons.arrow_forward, wide: true),
+        small,
+        TextButton.icon(
+          onPressed: () => widget.app.go('offline'),
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Scan an offline assignment'),
+        ),
+      ]),
+      pad: 26,
+    ),
+    limit: 480,
+  );
+}

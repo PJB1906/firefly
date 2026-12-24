@@ -1,0 +1,305 @@
+part of 'main.dart';
+
+class Local {
+  static Database? db;
+  static late SharedPreferences prefs;
+  static Future<void> open() async {
+    prefs = await SharedPreferences.getInstance();
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      db = await openDatabase(
+        'firefly.db',
+        version: 1,
+        onCreate: (d, _) =>
+            d.execute('CREATE TABLE cache (id TEXT PRIMARY KEY, content TEXT)'),
+      );
+    }
+  }
+
+  static Future<void> save(String key, Object value) async {
+    final str = jsonEncode(value);
+    if (db != null) {
+      await db!.insert('cache', {
+        'id': key,
+        'content': str,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    } else {
+      await prefs.setString(key, str);
+    }
+  }
+
+  static Future<dynamic> read(String key) async {
+    final str = db == null
+        ? prefs.getString(key)
+        : (await db!.query(
+                'cache',
+                where: 'id=?',
+                whereArgs: [key],
+              )).firstOrNull?['content']
+              as String?;
+    return str == null ? null : jsonDecode(str);
+  }
+}
+
+class Flight extends ChangeNotifier {
+  String page = 'home';
+  Json room = {};
+  Json? job;
+  bool busy = false;
+  bool hindi = Local.prefs.getBool('hindi') ?? false;
+  bool bright = Local.prefs.getBool('bright') ?? false;
+  bool disconnected = false;
+  bool manual = false;
+  bool saved = false;
+  StreamSubscription<String>? subscription;
+  Timer? reconnect;
+  int generation = 0;
+  List<String> queue = [];
+  Flight() {
+    unawaited(_startup());
+  }
+  Future<void> _startup() async {
+    saved = await Local.read('room') != null;
+    notifyListeners();
+    final view = Uri.base.queryParameters['view']?.split('.');
+    if (view != null && view.length == 2) {
+      await protect(
+        () async => enter(
+          await client.flight.command(view.first, view.last, 'snapshot', ''),
+        ),
+      );
+    }
+  }
+
+  String tr(String en, String hi) => hindi ? hi : en;
+  void language() {
+    hindi = !hindi;
+    Local.prefs.setBool('hindi', hindi);
+    notifyListeners();
+  }
+
+  void contrast() {
+    bright = !bright;
+    Local.prefs.setBool('bright', bright);
+    notifyListeners();
+  }
+
+  void go(String value) {
+    page = value;
+    notifyListeners();
+  }
+
+  void back() {
+    if (page == 'lab') {
+      go(manual ? 'offline' : 'board');
+      return;
+    }
+    if (page == 'board') {
+      _stop();
+    }
+    go('home');
+  }
+
+  int get role => room['role'] ?? 0;
+  bool get solo => room['solo'] == true;
+  List<Json> get tasks => (room['tasks'] as List? ?? []).cast<Json>();
+  String get code => room['code'];
+  void _stop() {
+    generation++;
+    reconnect?.cancel();
+    subscription?.cancel();
+    subscription = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  Future<void> protect(Future<void> Function() task) async {
+    if (busy) return;
+    busy = true;
+    notifyListeners();
+    try {
+      await task().timeout(const Duration(seconds: 25));
+    } on FormatException catch (e) {
+      notice(e.message);
+    } catch (e) {
+      notice('Connection interrupted. Check your network and retry.');
+      debugPrint('Request failed: ${e.runtimeType}');
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Json _parse(String body) {
+    final json = jsonDecode(body) as Json;
+    if (json['error'] != null) throw FormatException(json['error']);
+    return json;
+  }
+
+  Future<void> enter(String raw) async {
+    final next = _parse(raw);
+    _stop();
+    manual = false;
+    room = next;
+    queue = List<String>.from(await Local.read('outbox-$code') ?? []);
+    disconnected = false;
+    if (role >= 0) {
+      saved = true;
+      await Local.save('room', room);
+    }
+    go('board');
+    _listen();
+  }
+
+  Future<void> launch({
+    int teams = 2,
+    int count = 2,
+    int target = -1,
+    bool single = true,
+    String goal = 'Find our planet',
+  }) => protect(() async {
+    await enter(
+      await client.flight
+          .launch(teams, count, target, single, goal)
+          .timeout(const Duration(seconds: 18)),
+    );
+    if (single) openLab(tasks.first);
+  });
+  Future<void> join(String pin, int team) => protect(() async {
+    final id = 'member-$pin-$team';
+    final key = await Local.read(id) ?? token();
+    await Local.save(id, key);
+    await enter(await client.flight.join(pin, team, key));
+  });
+  Future<void> resume() => protect(() async {
+    final cache = await Local.read('room');
+    if (cache == null) return;
+    await enter(jsonEncode(cache));
+    await refresh();
+  });
+  void openLab(Json task, {bool offline = false}) {
+    job = Packet.decode(task['ticket']);
+    manual = offline;
+    go('lab');
+  }
+
+  void _listen() {
+    final current = generation;
+    subscription?.cancel();
+    reconnect?.cancel();
+    void lost() {
+      if (current != generation) return;
+      disconnected = true;
+      notifyListeners();
+      reconnect?.cancel();
+      reconnect = Timer(const Duration(seconds: 4), () => refresh());
+    }
+
+    subscription = client.flight
+        .watch(code, room['key'], room['rev'])
+        .listen(
+          (raw) {
+            if (current != generation) return;
+            try {
+              _apply(raw);
+            } on FormatException catch (e) {
+              _stop();
+              notice(e.message);
+            }
+          },
+          onError: (_) => lost(),
+          onDone: lost,
+          cancelOnError: true,
+        );
+  }
+
+  void _apply(String raw) {
+    final next = _parse(raw);
+    if (next['code'] != room['code'] || next['rev'] < room['rev']) return;
+    disconnected = false;
+    room = next;
+    if (role >= 0) unawaited(Local.save('room', room));
+    if (room['planet'] != null && !manual && page == 'lab') page = 'board';
+    notifyListeners();
+  }
+
+  Future<void> refresh() async {
+    final current = generation;
+    try {
+      final raw = await client.flight
+          .command(code, room['key'], 'snapshot', '')
+          .timeout(const Duration(seconds: 6));
+      if (generation != current) return;
+      _apply(raw);
+      _listen();
+      if (queue.isNotEmpty) await flush();
+    } on FormatException catch (e) {
+      if (generation == current) {
+        _stop();
+        notice(e.message);
+        go('home');
+      }
+    } catch (_) {
+      if (current == generation) {
+        disconnected = true;
+        reconnect?.cancel();
+        reconnect = Timer(const Duration(seconds: 6), refresh);
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> send(String action, Object payload) => protect(() async {
+    final raw = await client.flight
+        .command(code, room['key'], action, payload.toString())
+        .timeout(const Duration(seconds: 12));
+    _apply(raw);
+  });
+  bool flushing = false;
+  Future<void> flush() async {
+    if (flushing) return;
+    flushing = true;
+    final current = generation;
+    try {
+      while (queue.isNotEmpty && current == generation) {
+        final packet = queue.first;
+        try {
+          final result = await client.flight
+              .command(code, room['key'], 'report', packet)
+              .timeout(const Duration(seconds: 5));
+          if (current != generation) return;
+          _apply(result);
+          notice('Team ${Packet.parse(packet, 'R', 7)[2]} · received');
+        } on FormatException catch (e) {
+          await Local.save('rejected-$code', packet);
+          notice(e.message);
+        } catch (_) {
+          if (current == generation) {
+            disconnected = true;
+            reconnect?.cancel();
+            reconnect = Timer(const Duration(seconds: 5), refresh);
+            notice('Saved on device. Waiting for connection.');
+          }
+          break;
+        }
+        queue.remove(packet);
+        await Local.save('outbox-$code', queue);
+      }
+    } finally {
+      flushing = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> collect(String packet) => protect(() async {
+    final p = Packet.parse(packet, 'R', 7);
+    if (p.first != code) throw const FormatException('Wrong room.');
+    if (!queue.contains(packet)) queue.add(packet);
+    await Local.save('outbox-$code', queue);
+    await flush();
+    go('board');
+  });
+}

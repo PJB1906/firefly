@@ -1,0 +1,110 @@
+# Firefly · Mystery Planet
+
+**A science lab for fifty students, ten shared phones and one internet connection.**  
+LightHouse × Serverpod · Track 01 · Here Together
+
+[Play Firefly](https://firefly-lab.serverpod.space/) · [56-second demo with captions](https://github.com/PJB1906/firefly/releases/download/v1.0.0/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/download/v1.0.0/Firefly-Android.apk) · [Release notes](https://github.com/PJB1906/firefly/releases/tag/v1.0.0)
+
+[![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
+
+## The challenge
+
+A lander loses its coordinates. One team has a pendulum. Another has three frames of the sky. Neither can identify the planet alone. The class has to decide what its observations prove, what they leave open and when to repeat an experiment.
+
+Many classrooms have fewer connected devices than learners. Firefly gives each shared phone one job. Online groups work on the same live board. A teacher can also hand an assignment to an offline Android device by QR and scan the result back. There are no student accounts, names or photos to enter.
+
+## Try it in under three minutes
+
+1. **One screen** — Choose **Start solo mission**. Use **Report an incomplete capture** to see how the director recovers. Repeat the trial, time five swings and send the reading.
+2. **Make a claim** — Compare all three orbit frames. Select **Moving object** if the gold point moves, or **No movement** if it stays still. Combine both clues. Lock a prediction and answer the follow-up after the reveal.
+3. **With a class** — Choose **Host a class**, pick 50 students and change the number of team devices. Try the goal “Compare mass and pendulum timing” and then “Search for moons in each sector”. Watch the plan change. Launch and share the seven-character code. One device joins per team. Use **Project** for a read-only screen.
+4. **Plan for failure** — Use the menu on a waiting task to approve a handoff. The new team receives the missing instrument or sector. The old ticket stops working. An incomplete negative survey cannot unlock a reveal.
+
+For a live presentation, use two teams. Ask the audience to explain which other planet would fit if only the moon observation changed.
+
+![The Earth reveal, rendered with a textured sphere and an animated star field](docs/landfall.png)
+
+## Classroom playbook
+
+Give each table a timer, observer, recorder, skeptic and spokesperson. Rotate roles between runs. Tap the planets in the lab to tally anonymous predictions before measuring. Each team later sends one collective vote. The host locks the class claim. A student can defend a different hypothesis. The debrief explains the actual outcome even if the claim was wrong.
+
+| Device | What it needs | What it can do |
+| --- | --- | --- |
+| Teacher | Connected browser or Android app | Launch and resume a room, distribute QR assignments, collect reports, request repeats, approve handoffs and reveal |
+| Team online | Browser or Android app | Join by room and team number, run a lab, vote and answer the exit question |
+| Team offline | Android app installed before losing service | Open **Offline lab**, scan an assignment, perform the simulation, show the result QR and reopen the saved result later |
+| Projector | Connected browser | View live progress and the shared reveal without editing the room |
+
+The QR dialogs also accept the full text printed under the code. Both devices must use the same mission. A scanned class summary gives offline groups a short result. Live voting and server validation need a connection. A closed browser cannot be relied upon to start offline. Teacher and student controls are in English with Hindi guidance for the opening and lab instructions.
+
+## How the Flight Director works
+
+Firefly uses a compact, inspectable AI system. It runs without sending classroom data to a language service.
+
+* [Goal interpretation](firefly_core/lib/lesson.dart) trains a multinomial naive Bayes classifier at startup on a small set of authored examples. It selects a teaching focus among timing, orbital evidence and combined reasoning. Unsupported vocabulary falls back to reasoning. This is a narrow model with limited language coverage.
+* [Evidence and planning](firefly_core/lib/firefly_core.dart) partition students and sectors, filter four hypotheses and rank open observations using expected information gain. The teaching focus influences which useful observation comes first. Contradictory or incomplete results get priority for a retry.
+* [Server actions](firefly_server/lib/src/flight_endpoint.dart) evaluate each report against the assigned simulation, recompute the plan on each revision, compare votes to measurements, and select a low-load replacement if the teacher indicates a missing device. The teacher approves changes that discard or transfer work. The planner only sees the evidence, never the secret target.
+* **Limits** — Teacher input is typed. There is no hosted LLM, microphone integration or open-ended lesson generation. A teacher indicates the lost team because a silent phone may be working offline. The planner is not a validated assessment of a student’s knowledge.
+
+## The science
+
+This is a simulation. The phone does not measure another planet’s gravity. For a 25 cm ideal pendulum at a small angle the five-cycle time is `5 × 2π × √(0.25 / g)`. The experiment runs on a whole-second classroom clock. Its angle is enlarged on screen. Rounding deliberately makes two pairs indistinguishable.
+
+| World | Gravity used (m/s²) | Clock | Natural moons |
+| --- | ---: | ---: | ---: |
+| Mercury | 3.7 | 8 s | 0 |
+| Venus | 8.9 | 5 s | 0 |
+| Earth | 9.8 | 5 s | 1 |
+| Mars | 3.7 | 8 s | 2 |
+
+The artificial survey puts one detectable trace in one assigned sector on a world with moons. It tests presence, not moon count. One positive detection is sufficient. To declare absence, the class needs all sectors. The model does not simulate actual exposure times, telescope sensitivity or orbital mechanics.
+
+## Architecture and trust boundaries
+
+* **firefly_flutter** uses Flutter, Riverpod, Canvas, SQLite on Android and browser preferences. The lab has a persistent result outbox. The device can retry with the same payload after losing connectivity.
+* **firefly_client** is generated from the Serverpod endpoint. The API has launch, join, command and watch operations. A Serverpod stream emits room revisions. Its server loop checks PostgreSQL roughly once per second per subscriber. This is a classroom-scale design.
+* **firefly_server** stores one PostgreSQL row per mission with a revision, expiry, hidden destination and JSON state. Row locks serialize writes. Role-specific responses keep the answer hidden until reveal. Repeated identical reports count once. Attempt numbers and new nonces invalidate replaced tickets.
+* **firefly_core** contains the shared model, simulation rules, packet parser and planner. QR packets include an error-detection checksum. They are readable, not encrypted. A person inspecting an assignment can see its simulated signal. Use this as a cooperative activity, not a secure exam.
+* Room access expires after six hours. Expired rows are cleaned opportunistically on later launches. Local resume data can remain on shared devices. Keep teacher and projector links private, avoid personal information in the goal, and clear app storage after a shared-device session. There is no school identity integration.
+
+## Run from source
+
+Tested with Flutter 3.50.3, Dart 3.14.3 and Serverpod 4.2.0. Install the matching Serverpod CLI and the Android SDK for device builds. Use a clean workspace and keep development passwords private. The included local configuration uses Serverpod’s managed development and test PostgreSQL instances.
+
+```sh
+flutter pub get
+dart run tool/local.dart
+cd firefly_server
+serverpod generate
+dart run bin/main.dart --apply-migrations
+```
+
+In another terminal, from the repository root with Chrome installed, run
+
+```sh
+cd firefly_flutter
+flutter run -d chrome
+```
+
+For a single web origin run `dart run tool/web.dart` at the repository root before starting the server. Open [localhost:8082](http://localhost:8082/). The web config route reads the API address from Serverpod. For an Android build use `flutter build apk --release --dart-define=SERVER_URL=https://your-project.api.serverpod.space/` inside firefly_flutter with your own API URL. The downloadable APK uses the Firefly Cloud project and a development signing key. It is a test distribution.
+
+### Verification
+
+```sh
+dart analyze
+cd firefly_server
+dart test
+```
+
+The automated suite covers goal-sensitive planning, all four mysteries, evidence gating, role projection, duplicate and stale packets, reassignment, incomplete negative surveys and vote feedback. See [verification notes](docs/verification.md) for live checks and limits.
+
+### Deployment
+
+For a separate project, use your own Serverpod Cloud account and replace the project ID in `firefly_server/scloud.yaml`. Run `dart run tool/web.dart` from the root, then `scloud deploy --await` from firefly_server. This project uses a prebuilt web directory with no pre-deploy hooks. Never commit `config/passwords.yaml`, signing keys or CLI credentials. Cloud supplies the managed database credentials. The public demo is hosted on a time-limited trial.
+
+## Credits
+
+* Planet textures by [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The maps have been resized, projected onto spheres and relit in the app.
+* Planetary reference values from the [NASA planetary fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/). Pendulum model from [OpenStax University Physics, Pendulums](https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums).
+* Bricolage Grotesque, DM Sans and Noto Sans Devanagari are bundled with their SIL Open Font Licenses in [assets](firefly_flutter/assets).
+* Built with the open-source Flutter and Serverpod starter, Material icons, Riverpod, mobile_scanner, qr_flutter, shared_preferences, sqflite and url_launcher. See [the lockfile](pubspec.lock) for exact versions. Codex assisted with implementation and testing. The opening landscape was generated with OpenAI image generation. The in-app flight director runs locally in Dart and on Serverpod.

@@ -1,0 +1,17 @@
+class: Mission
+serverOnly: true
+table: firefly_mission
+fields:
+  code: String
+  host: String
+  target: int
+  signalSector: int
+  revision: int
+  expires: DateTime
+  state: String
+indexes:
+  firefly_room_code:
+    fields: code
+    unique: true
+  firefly_expiry:
+    fields: expires

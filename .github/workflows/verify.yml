@@ -1,0 +1,24 @@
+name: Verify Firefly
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - run: dart analyze
+      - run: dart format --output=none --set-exit-if-changed firefly_core/lib firefly_flutter/lib firefly_flutter/tool firefly_server/lib/src/flight_endpoint.dart firefly_server/test/integration/flight_test.dart
+      - name: Test with an isolated PostgreSQL database
+        working-directory: firefly_server
+        run: |
+          export SERVERPOD_PASSWORD_database="$(openssl rand -hex 20)"
+          dart test
