@@ -414,7 +414,9 @@ class _SetupState extends State<Setup> {
                     ),
                     small,
                     copy(
-                      'Teams ${[for (int n = i + 1; n <= teams; n += 2) n].join(', ')}',
+                      teams < i + 3
+                          ? 'Team ${i + 1}'
+                          : 'Teams ${[for (int n = i + 1; n <= teams; n += 2) n].join(', ')}',
                       color: paper,
                     ),
                     small,

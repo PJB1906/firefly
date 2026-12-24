@@ -78,7 +78,7 @@ class Evidence {
   String get clockLabel =>
       seconds == null ? 'Awaiting timer' : '$seconds s · 5 swings';
   String get orbitLabel => moon == null
-      ? '$covered of $sectors sectors'
+      ? (sectors == 1 ? 'Awaiting sky survey' : '$covered of $sectors sectors')
       : moon!
       ? 'Moon detected'
       : 'No moon detected';

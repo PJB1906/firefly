@@ -470,7 +470,11 @@ class Checkpoint extends StatelessWidget {
           ],
         ] else ...[
           actions([
-            chip(Icons.groups_outlined, '${c['responses']} replies', ice),
+            chip(
+              Icons.groups_outlined,
+              c['responses'] == 1 ? '1 reply' : '${c['responses']} replies',
+              ice,
+            ),
             chip(Icons.check_circle_outline, '${c['correct']} correct', mint),
             chip(Icons.trending_up, '${c['recovered']} improved', gold),
           ]),

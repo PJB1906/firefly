@@ -25,15 +25,20 @@ void main() {
         routerKey: 'fixture',
         create: () => MockClient((req) async {
           final body = jsonDecode(utf8.decode(req.bodyBytes));
-          expect(body['model'], 'openrouter/free');
+          expect(body['models'].first, 'scaledown/toolcall:free');
           expect(body['provider']['max_price']['prompt'], 0);
-          expect(body['models'], isNull);
+          expect(
+            (body['models'] as List).every(
+              (id) => id.endsWith(':free') || id == 'openrouter/free',
+            ),
+            isTrue,
+          );
           expect(req.body, isNot(contains(cap)));
           expect(req.body, isNot(contains('nonce')));
           calls++;
           if (calls == 2) {
-            expect(body['messages'].last['role'], 'tool');
-            expect(body['messages'].last['content'], contains('unfinished'));
+            expect(body['messages'].first['role'], 'system');
+            expect(body['messages'].first['content'], contains('unfinished'));
           }
           return http.Response(
             jsonEncode({
@@ -190,6 +195,55 @@ void main() {
         final fixed = await cmd(team, 'vote', '1');
         expect(fixed['check']['resolved'], true);
         expect(fixed['planet'], isNull);
+      },
+    );
+    test(
+      'A partial correction changes the check to the remaining clue',
+      () async {
+        final h = await launch(); // Venus, 5 seconds and no moving point.
+        final team =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        for (final i in [0, 1, 3, 5]) {
+          await cmd(h, 'report', report(h['tasks'][i]));
+        }
+        final both = await cmd(team, 'vote', '3'); // Mars
+        final firstId = both['check']['id'];
+        expect(both['check']['question'], contains('8-second'));
+        final sky = await cmd(team, 'vote', '2'); // Earth
+        final secondId = sky['check']['id'];
+        expect(secondId, isNot(firstId));
+        expect(sky['check']['question'], contains('same place'));
+        expect(sky['check']['resolved'], false);
+        expect((await cmd(team, 'respond', '$firstId.1'))['error'], isNotNull);
+        final wrong = await cmd(team, 'respond', '$secondId.0');
+        expect(wrong['check']['hint'], contains('fixed stars'));
+        final right = await cmd(team, 'respond', '$secondId.1');
+        expect(right['check']['recovered'], 1);
+        expect(right['check']['resolved'], false);
+        final fixed = await cmd(team, 'vote', '1');
+        expect(fixed['check']['resolved'], true);
+        expect(fixed['planet'], isNull);
+      },
+    );
+    test(
+      'A detected moon triggers a different check and respects teacher choice',
+      () async {
+        final h =
+            jsonDecode(await ep.launch(s, 2, 10, 2, false, 'Detect a moon'))
+                as Json;
+        final team =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        for (final t in h['tasks']) {
+          await cmd(h, 'report', report(t));
+        }
+        final first = await cmd(team, 'vote', '1');
+        expect(first['check']['question'], contains('moving moon'));
+        expect(first['check']['options'], contains('No, one trace is enough'));
+        final p = await cmd(h, 'consult', 'local:Quiz me on gravity');
+        final teacher = await cmd(h, 'approve', approval(p));
+        final changed = await cmd(team, 'vote', '0');
+        expect(changed['check']['id'], teacher['check']['id']);
+        expect(changed['check']['auto'], false);
       },
     );
     test(

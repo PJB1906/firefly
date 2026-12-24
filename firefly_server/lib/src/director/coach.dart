@@ -39,10 +39,12 @@ class Coach {
       : focus.name;
   String get diagnosis {
     if (disputed.isNotEmpty) {
-      return '${disputed.length} captures need a repeat. The other ${evidence.accepted.length} accepted readings are safe.';
+      return disputed.length == 1
+          ? 'One capture needs a repeat. All accepted readings are safe.'
+          : '${disputed.length} captures need a repeat. All accepted readings are safe.';
     }
     if (clockErrors + moonErrors > 0) {
-      return '$clockErrors of ${votes.length} votes conflict with the timer. $moonErrors conflict with the sky survey.';
+      return 'Votes to review · Timer $clockErrors / ${votes.length} · Sky survey $moonErrors / ${votes.length}';
     }
     if (evidence.ready) {
       return 'One world fits both measurements. Ask for a prediction before revealing it.';
@@ -258,11 +260,23 @@ class Coach {
         moves.add({'id': task['id'], 'owner': owner});
         steps.add('${lab(task)}   ·   Team ${task['owner']} → $owner');
       }
-      result['title'] = 'Cover team ${ids.join(' + ')}';
+      result['title'] = ids.length == 1
+          ? 'Cover team ${ids.first}'
+          : 'Cover teams ${ids.join(' + ')}';
       result['button'] = 'Approve handoff';
-      steps.add(
-        'Preserve ${evidence.accepted.length} accepted readings. Retire ${moves.length} old tickets.',
-      );
+      final kept = evidence.accepted.length;
+      if (moves.isEmpty) {
+        steps.add(
+          'No work to transfer. Keep completed readings and skip unavailable teams in future assignments.',
+        );
+      } else {
+        final keep = kept == 0
+            ? ''
+            : 'Keep $kept accepted ${kept == 1 ? 'reading' : 'readings'}. ';
+        steps.add(
+          '${keep}Replace ${moves.length} old ${moves.length == 1 ? 'ticket' : 'tickets'}.',
+        );
+      }
       result['why'] =
           'I compared remaining workload, joined devices and experience with the instrument. Share new QR codes with offline teams.';
     } else if (intent == 'retry') {
@@ -373,8 +387,17 @@ class Coach {
       }
       return;
     }
-    if (old != null && old['resolved'] != true) return;
-    final area = clockErrors >= moonErrors ? 'clockCheck' : 'skyCheck';
+    // Keep an active check stable while its conflict exists. If the revised
+    // vote fixes one clue but still contradicts the other, teach that clue next.
+    if (old != null && old['resolved'] != true) {
+      final onClock = old['area'] == 'clockCheck';
+      if (onClock ? clockErrors > 0 : moonErrors > 0) return;
+    }
+    final area = clockErrors >= moonErrors
+        ? 'clockCheck'
+        : evidence.moon == true
+        ? 'skyCheck'
+        : 'stillCheck';
     final p = plan('checkpoint', [], 'auto');
     p['area'] = area;
     p['title'] = area == 'clockCheck' ? 'Timing conflict' : 'Survey conflict';
@@ -395,6 +418,12 @@ class Coach {
       'Yes, take the majority',
       'No, one trace is enough',
       'Evidence of a moon anywhere counts. To rule moons out, every sector must be clear. Review your vote.',
+    ],
+    'stillCheck': [
+      'The gold point stayed in the same place in all three frames. Does that count as a moving moon?',
+      'Yes, any light counts',
+      'No, it must move',
+      'Compare its position against the fixed stars. In this simulation a moon changes position between frames.',
     ],
     'gravity': [
       'Same length, twice the bob mass. What happens to the period?',
