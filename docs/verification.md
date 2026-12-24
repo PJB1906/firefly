@@ -2,7 +2,9 @@
 
 ## Version 1.1
 
-Sixteen automated tests passed, including the seven original regression cases. New coverage includes free-model tool routing and Gnani request formatting with simulated HTTP responses, stale approvals, recovery across several teams, restricted roles, hint and correction tracking, automatic vote checks, spoken numbers in English and Hindi, and follow-up after a bad capture. The tests include a vote that fixes only one clue, distinct feedback for a moving or stationary light and a teacher question that takes precedence. Static analysis found no issues.
+Seventeen automated tests passed, including the seven original regression cases. New coverage includes free-model tool routing and Gnani request formatting with simulated HTTP responses, stale approvals, recovery across several teams, restricted roles, hint and correction tracking, automatic vote checks, spoken numbers in English and Hindi, and follow-up after a bad capture. The tests include a vote that fixes only one clue, distinct feedback for a moving or stationary light and a teacher question that takes precedence. A model proposal test protects explicitly requested topics and rejects incomplete device lists. Static analysis found no issues.
+
+The Android 1.1.0 release APK (build 3) launched in an Android 15 emulator, opened a hosted solo room, requested a moon challenge using the built-in planner, received a hint and recorded a corrected answer. The earlier build 2 was installed on a physical phone. The release APK uses development signing.
 
 Local Chrome sessions completed a solo challenge and a ten-team device handoff. A separate live Serverpod Cloud test used OpenRouter to inspect team workload after two simulated phone failures. Both replacement reports passed verification. Earlier free model attempts fell back to the built-in planner. Gnani processed sample speech in Hindi through the hosted API and English through a simulated browser microphone. Testing with samples leaves classroom noise and real phone microphone quality unmeasured. See the [release notes](https://github.com/PJB1906/firefly/releases/latest) for the final builds.
 

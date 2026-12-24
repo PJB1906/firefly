@@ -176,6 +176,34 @@ class Coach {
     };
   }
 
+  /// A model can select an intervention, but the teacher's explicit subject
+  /// takes priority over the room focus or a generic model suggestion.
+  Json planProposal(
+    String input,
+    String intent,
+    List<int> teams,
+    String topic,
+  ) {
+    final request = interpret(input);
+    if (request['intent'] == 'checkpoint') {
+      if (intent != 'checkpoint') {
+        throw const FormatException(
+          'OpenRouter proposal · expected a question',
+        );
+      }
+      final subject = request['topic'];
+      if (subject == 'orbit' || subject == 'gravity') topic = subject;
+    }
+    if (['recover', 'restore'].contains(request['intent']) &&
+        (intent != request['intent'] ||
+            !(request['teams'] as List).every(teams.contains))) {
+      throw const FormatException(
+        'OpenRouter proposal · incomplete device request',
+      );
+    }
+    return plan(intent, teams, topic);
+  }
+
   Json plan(String intent, List<int> teams, String topic) {
     if (!intents.contains(intent) ||
         !['auto', 'gravity', 'orbit', 'reasoning'].contains(topic) ||

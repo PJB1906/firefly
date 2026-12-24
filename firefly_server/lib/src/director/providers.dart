@@ -184,7 +184,7 @@ class Providers {
       <String, dynamic>{
         'role': 'system',
         'content':
-            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. Use auto for topic unless gravity or orbit is requested. No team numbers means an empty list. Classroom inspection ($tool) = ${jsonEncode(result)}',
+            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. For a question about moons or the sky use orbit. For a question about mass, swings or timing use gravity. Otherwise use auto. No team numbers means an empty list. Classroom inspection ($tool) = ${jsonEncode(result)}',
       },
       <String, dynamic>{'role': 'user', 'content': input},
     ];
@@ -225,7 +225,12 @@ class Providers {
       throw const FormatException('OpenRouter proposal · team missing');
     }
     return {
-      ...coach.plan(args['intent'], ids, args['topic'] ?? 'auto'),
+      ...coach.planProposal(
+        input,
+        args['intent'],
+        ids,
+        args['topic'] ?? 'auto',
+      ),
       'engine': 'OpenRouter · free',
       'inspection': tool,
     };

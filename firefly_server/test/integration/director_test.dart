@@ -10,6 +10,44 @@ import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
   test(
+    'Explicit teacher subjects and all lost phones survive model routing',
+    () {
+      final coach = Coach({
+        'tasks': assign(6, 30),
+        'solo': false,
+        'keys': <String, dynamic>{},
+        'votes': <String, dynamic>{},
+        'goal': 'Combine evidence to predict a planet',
+      });
+      final q = coach.planProposal(
+        'Quiz me on moons',
+        'checkpoint',
+        [],
+        'auto',
+      );
+      expect(q['area'], 'orbit');
+      expect(q['topic'], 'orbit');
+      expect(q['steps'].single, contains('moon'));
+      final g = coach.planProposal(
+        'Quiz me on gravity',
+        'checkpoint',
+        [],
+        'orbit',
+      );
+      expect(g['area'], 'gravity');
+      expect(
+        () => coach.planProposal('Quiz me on moons', 'priority', [], 'auto'),
+        throwsFormatException,
+      );
+      expect(
+        () => coach.planProposal('Teams two and four lost power', 'recover', [
+          2,
+        ], 'auto'),
+        throwsFormatException,
+      );
+    },
+  );
+  test(
     'Free model sees only the selected observation and proposes a legal action',
     () async {
       final cap = token();
