@@ -9,6 +9,46 @@ import 'package:test/test.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
+  test('Hindi and English team ordinals require a team noun', () {
+    expect(
+      Coach.numbers('A second phone died during the first trial'),
+      isEmpty,
+    );
+    expect(Coach.numbers('दूसरी बार फोन बंद हुआ'), isEmpty);
+    expect(Coach.numbers('second group and FOURTH team'), [2, 4]);
+    expect(Coach.numbers('पहली टीम और तीसरे समूह के फोन बंद हैं'), [1, 3]);
+    expect(Coach.numbers('टीम दो।'), [2]);
+    expect(Coach.numbers('टीम टू और टीम ४'), [2, 4]);
+    expect(
+      Coach.normalizeTeams('दूसरे टीम का फोन बंद है'),
+      'Team 2 का फोन बंद है',
+    );
+    expect(Coach.numbers('The tenth team needs a second reading'), [10]);
+  });
+
+  test('Both planners agree on the team after a spoken device failure', () {
+    final coach = Coach({
+      'tasks': assign(2, 10),
+      'solo': false,
+      'keys': <String, dynamic>{},
+      'votes': <String, dynamic>{},
+      'goal': 'Identify the planet',
+    });
+    for (final phrase in [
+      'दूसरे टीम का उपकरण खराब है',
+      'दूसरी टीम ऑफलाइन है',
+      'The second group lost its phone',
+    ]) {
+      expect(coach.interpret(phrase)['teams'], [2]);
+      final plan = coach.planProposal(phrase, 'recover', [2], 'auto');
+      expect(plan['moves'].single['owner'], 1);
+      expect(
+        () => coach.planProposal(phrase, 'recover', [1], 'auto'),
+        throwsFormatException,
+      );
+    }
+  });
+
   test(
     'Explicit teacher subjects and all lost phones survive model routing',
     () {

@@ -104,6 +104,44 @@ class Coach {
     'inspect_evidence',
     'inspect_votes',
   ];
+  // Normalize ordinals only next to a team noun. A second observation,
+  // for example, must never mark the second team's phone as missing.
+  static const _ordinals = [
+    'first|पहल[ाीे]',
+    'second|दूसर[ाीे]',
+    'third|तीसर[ाीे]',
+    'fourth|चौथ[ाीे]',
+    'fifth|पा[ँं]?चव[ाीे]',
+    'sixth|छठ[ाीे]',
+    'seventh|सातव[ाीे]',
+    'eighth|आठव[ाीे]',
+    'ninth|नौव[ाीे]',
+    'tenth|दसव[ाीे]',
+  ];
+  static const _unit = r'(?:team|group|टीम|ग्रुप|समूह)';
+  static const _start = r'(^|[\s,;:!?।(])';
+  static const _end = r'(?=$|[\s,.!?;:।)])';
+  static final _ordinalWords = _ordinals.map((o) => '($o)').join('|');
+  static final _ordinalTeam = RegExp(
+    '$_start(?:$_ordinalWords)\\s+$_unit$_end',
+    caseSensitive: false,
+  );
+  static final _spokenTwo = RegExp(
+    '$_start$_unit\\s+(?:टू|टु)$_end',
+    caseSensitive: false,
+  );
+
+  static String normalizeTeams(String input) {
+    return input
+        .replaceAllMapped(_ordinalTeam, (match) {
+          for (var i = 0; i < _ordinals.length; i++) {
+            if (match[i + 2] != null) return '${match[1]}Team ${i + 1}';
+          }
+          return match[0]!;
+        })
+        .replaceAllMapped(_spokenTwo, (m) => '${m[1]}Team 2');
+  }
+
   static List<int> numbers(String text) {
     const names = [
       'zero',
@@ -131,13 +169,13 @@ class Coach {
       'नौ',
       'दस',
     ];
-    final normalized = text
+    final normalized = normalizeTeams(text)
         .toLowerCase()
         .replaceAllMapped(
           RegExp('[०-९]'),
           (m) => (m[0]!.codeUnitAt(0) - 0x966).toString(),
         )
-        .replaceAllMapped(RegExp(r'[a-z]+|[\u0900-\u097f]+'), (m) {
+        .replaceAllMapped(RegExp(r'[a-z]+|[\u0900-\u0963\u0970-\u097f]+'), (m) {
           final word = m[0]!;
           if (names.contains(word)) return names.indexOf(word).toString();
           if (hindi.contains(word)) return hindi.indexOf(word).toString();
