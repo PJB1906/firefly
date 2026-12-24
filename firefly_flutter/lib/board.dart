@@ -11,8 +11,14 @@ class _BoardState extends State<Board> {
   Flight get app => widget.app;
   Json get room => app.room;
   int? guess;
+  final _prediction = GlobalKey();
   Future<void> receive() async {
-    final data = await readCode(context, 'Collect observation');
+    final data = await readCode(
+      context,
+      'Collect observation',
+      resultRoom: app.code,
+    );
+    if (!mounted) return;
     if (data != null) await app.collect(data);
   }
 
@@ -156,40 +162,43 @@ class _BoardState extends State<Board> {
 
   Widget decision(Evidence e) {
     final vote = room['votes']['${app.role}'];
-    return box(
-      stack([
-        tag('Your prediction', color: gold),
-        small,
-        title('Where did we land?', size: 27),
-        small,
-        copy(
-          app.role == 0
-              ? 'Choose a planet to lock your claim.'
-              : 'Cast your team vote before the teacher reveals the planet.',
-        ),
-        PlanetRow(
-          choice: guess ?? vote,
-          pick: (i) => setState(() => guess = i),
-          clues: false,
-        ),
-        if (app.role == 0)
-          action(
-            'Reveal planet',
-            guess == null ? null : () => app.send('reveal', guess!),
-            icon: Icons.auto_awesome_rounded,
-            wide: true,
-          )
-        else
-          action(
-            vote == null ? 'Send vote' : 'Update vote',
-            guess == null ? null : () => app.send('vote', guess!),
-            wide: true,
-          ),
-        if (vote != null) ...[
+    return KeyedSubtree(
+      key: _prediction,
+      child: box(
+        stack([
+          tag('Your prediction', color: gold),
           small,
-          copy('Vote received · ${worlds[vote].label}', color: mint),
-        ],
-      ]),
+          title('Where did we land?', size: 27),
+          small,
+          copy(
+            app.role == 0
+                ? 'Choose a planet to lock your claim.'
+                : 'Cast your team vote before the teacher reveals the planet.',
+          ),
+          PlanetRow(
+            choice: guess ?? vote,
+            pick: (i) => setState(() => guess = i),
+            clues: false,
+          ),
+          if (app.role == 0)
+            action(
+              'Reveal planet',
+              guess == null ? null : () => app.send('reveal', guess!),
+              icon: Icons.auto_awesome_rounded,
+              wide: true,
+            )
+          else
+            action(
+              vote == null ? 'Send vote' : 'Update vote',
+              guess == null ? null : () => app.send('vote', guess!),
+              wide: true,
+            ),
+          if (vote != null) ...[
+            small,
+            copy('Vote received · ${worlds[vote].label}', color: mint),
+          ],
+        ]),
+      ),
     );
   }
 
@@ -317,7 +326,29 @@ class _BoardState extends State<Board> {
             color: gold,
           ),
         ],
-        if (room['check'] != null) ...[gap, Checkpoint(app)],
+        if (room['check'] case final Json check) ...[
+          gap,
+          QuestionAnchor(
+            key: ValueKey(check['id']),
+            active: check['resolved'] != true && check['own'] != true,
+            child: Checkpoint(app),
+          ),
+          if (app.role > 0 &&
+              e.ready &&
+              check['own'] == true &&
+              check['resolved'] != true)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  final target = _prediction.currentContext;
+                  if (target != null) QuestionAnchor.reveal(target);
+                },
+                icon: const Icon(Icons.arrow_downward_rounded),
+                label: const Text('Review prediction'),
+              ),
+            ),
+        ],
         if ((room['tracking'] as List? ?? []).isNotEmpty) ...[
           gap,
           box(

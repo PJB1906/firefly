@@ -16,7 +16,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: dart analyze
-      - run: dart format --output=none --set-exit-if-changed firefly_core/lib firefly_flutter/lib firefly_flutter/tool firefly_server/lib/src/flight_endpoint.dart firefly_server/test/integration/flight_test.dart
+      - run: dart format --output=none --set-exit-if-changed firefly_core/lib firefly_flutter/lib firefly_flutter/tool firefly_flutter/test firefly_server/lib/src/flight_endpoint.dart firefly_server/test/integration/flight_test.dart
+      - name: Check classroom interactions
+        working-directory: firefly_flutter
+        run: flutter test
       - name: Test with an isolated PostgreSQL database
         working-directory: firefly_server
         run: |

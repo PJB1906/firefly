@@ -429,6 +429,57 @@ class _DirectorDeskState extends State<DirectorDesk>
   }
 }
 
+/// The key is the server's question ID. Only a new card requests scrolling.
+/// A reply, hint, or unrelated room revision must preserve the reader's place.
+class QuestionAnchor extends StatefulWidget {
+  final bool active;
+  final Widget child;
+  const QuestionAnchor({
+    required super.key,
+    required this.active,
+    required this.child,
+  });
+
+  static void reveal(BuildContext context) {
+    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    final card = context.findRenderObject();
+    if (viewport is! RenderBox ||
+        card is! RenderBox ||
+        !card.hasSize ||
+        !viewport.hasSize) {
+      return;
+    }
+    final top = card.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    if (top >= 0 && top + card.size.height <= viewport.size.height) return;
+    unawaited(
+      Scrollable.ensureVisible(
+        context,
+        alignment: .05,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      ),
+    );
+  }
+
+  @override
+  State<QuestionAnchor> createState() => _QuestionAnchorState();
+}
+
+class _QuestionAnchorState extends State<QuestionAnchor> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && widget.active) QuestionAnchor.reveal(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class Checkpoint extends StatelessWidget {
   final Flight app;
   const Checkpoint(this.app, {super.key});
