@@ -3,7 +3,7 @@
 **A science lab for fifty students, ten shared phones and one internet connection.**  
 LightHouse × Serverpod · Track 01 · Here Together
 
-[Play Firefly](https://firefly-lab.serverpod.space/) · [56-second demo with captions](https://github.com/PJB1906/firefly/releases/download/v1.0.0/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/download/v1.0.0/Firefly-Android.apk) · [Release notes](https://github.com/PJB1906/firefly/releases/tag/v1.0.0)
+[Play Firefly](https://firefly-lab.serverpod.space/) · [Captioned demo](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
 
 [![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
 
@@ -14,6 +14,8 @@ A lander loses its coordinates. One team has a pendulum. Another has three frame
 Many classrooms have fewer connected devices than learners. Firefly gives each shared phone one job. Online groups work on the same live board. A teacher can also hand an assignment to an offline Android device by QR and scan the result back. There are no student accounts, names or photos to enter.
 
 ## Try it in under three minutes
+
+**Try the director** on the opening screen for a quick challenge. Choose “Quiz me on moons”. Give a wrong answer, read the hint, then correct it. For a live classroom surprise, tell the director “Teams two and four lost their phones” in a room with six or more teams. Approve the proposed transfers and return the replacement results. See [the director guide](docs/director.md) for voice, model routing, data handling and a judging walkthrough.
 
 1. **One screen** — Choose **Start solo mission**. Use **Report an incomplete capture** to see how the director recovers. Repeat the trial, time five swings and send the reading.
 2. **Make a claim** — Compare all three orbit frames. Select **Moving object** if the gold point moves, or **No movement** if it stays still. Combine both clues. Lock a prediction and answer the follow-up after the reveal.
@@ -39,12 +41,13 @@ The QR dialogs also accept the full text printed under the code. Both devices mu
 
 ## How the Flight Director works
 
-Firefly uses a compact, inspectable AI system. It runs without sending classroom data to a language service.
+The built-in planner runs on every room revision. The optional OpenRouter route calls an inspection tool, receives a limited projection of the class state and proposes a structured action. Teachers can type, or explicitly send a short recording to Gnani Prisma for transcription. They review and edit the transcript before requesting a plan.
 
 * [Goal interpretation](firefly_core/lib/lesson.dart) trains a multinomial naive Bayes classifier at startup on a small set of authored examples. It selects a teaching focus among timing, orbital evidence and combined reasoning. Unsupported vocabulary falls back to reasoning. This is a narrow model with limited language coverage.
 * [Evidence and planning](firefly_core/lib/firefly_core.dart) partition students and sectors, filter four hypotheses and rank open observations using expected information gain. The teaching focus influences which useful observation comes first. Contradictory or incomplete results get priority for a retry.
 * [Server actions](firefly_server/lib/src/flight_endpoint.dart) evaluate each report against the assigned simulation, recompute the plan on each revision, compare votes to measurements, and select a low-load replacement if the teacher indicates a missing device. The teacher approves changes that discard or transfer work. The planner only sees the evidence, never the secret target.
-* **Limits** — Teacher input is typed. There is no hosted LLM, microphone integration or open-ended lesson generation. A teacher indicates the lost team because a silent phone may be working offline. The planner is not a validated assessment of a student’s knowledge.
+* [Closed-loop coaching](firefly_server/lib/src/director/coach.dart) ranks replacement teams by workload, availability and instrument familiarity. It preserves accepted results, tracks handoffs, issues automatic vote checks and recognizes corrections. Outdated plans cannot overwrite newer evidence.
+* **Limits** — The action set is bounded. The teacher indicates a lost device because a silent phone may be working offline. A score counts in-app corrections only. Speech and external models need service credentials, free quota and connectivity. No paid model fallback is configured.
 
 ## The science
 
@@ -107,4 +110,4 @@ For a separate project, use your own Serverpod Cloud account and replace the pro
 * Planet textures by [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The maps have been resized, projected onto spheres and relit in the app.
 * Planetary reference values from the [NASA planetary fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/). Pendulum model from [OpenStax University Physics, Pendulums](https://openstax.org/books/university-physics-volume-1/pages/15-4-pendulums).
 * Bricolage Grotesque, DM Sans and Noto Sans Devanagari are bundled with their SIL Open Font Licenses in [assets](firefly_flutter/assets).
-* Built with the open-source Flutter and Serverpod starter, Material icons, Riverpod, mobile_scanner, qr_flutter, shared_preferences, sqflite and url_launcher. See [the lockfile](pubspec.lock) for exact versions. Codex assisted with implementation and testing. The opening landscape was generated with OpenAI image generation. The in-app flight director runs locally in Dart and on Serverpod.
+* Built with the open-source Flutter and Serverpod starter, Material icons, Riverpod, mobile_scanner, qr_flutter, shared_preferences, sqflite, record, http and url_launcher. See [the lockfile](pubspec.lock) for versions. Codex assisted with implementation and testing. The opening landscape was generated with OpenAI image generation. External services are described in [the director guide](docs/director.md).

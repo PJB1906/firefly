@@ -193,7 +193,7 @@ class Director {
     return h(p) + h(1 - p) - uncertainty;
   }
 
-  Json plan({int? lost}) {
+  Json plan({int? lost, List<int> exclude = const []}) {
     final actions = evidence.tasks
         .where(
           (t) => t['status'] != 'accepted' && (lost == null || t['id'] == lost),
@@ -228,8 +228,13 @@ class Director {
     if (lost != null) {
       final choices = evidence.tasks
           .map((r) => r['id'] as int)
-          .where((n) => n != t)
+          .where((n) => n != t && !exclude.contains(n))
           .toList();
+      if (choices.isEmpty)
+        return {
+          'action': 'wait',
+          'message': 'Restore a team before moving this task.',
+        };
       int load(int n) => evidence.tasks
           .where((r) => r['owner'] == n && r['status'] != 'accepted')
           .length;

@@ -57,22 +57,46 @@ class Lobby extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
-        FilledButton.icon(
-          onPressed: () => app.launch(),
-          icon: const Icon(Icons.play_arrow_rounded, size: 27),
-          label: Text(
-            tr('Start solo mission', 'अकेले खेलें'),
-            style: face(17, color: ink, weight: 780),
-          ),
-          style: FilledButton.styleFrom(
-            backgroundColor: gold,
-            foregroundColor: ink,
-            padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 26),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+        actions([
+          FilledButton.icon(
+            onPressed: () => app.launch(),
+            icon: const Icon(Icons.play_arrow_rounded, size: 27),
+            label: Text(
+              tr('Start solo mission', 'अकेले खेलें'),
+              style: face(17, color: ink, weight: 780),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: gold,
+              foregroundColor: ink,
+              padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 26),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
             ),
           ),
-        ),
+          OutlinedButton.icon(
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              await app.launch(briefing: true);
+              if (app.page == 'board' && app.solo && navigator.mounted) {
+                await showDirector(navigator.overlay!.context, app);
+              }
+            },
+            icon: const Icon(Icons.auto_awesome_rounded, color: gold, size: 20),
+            label: Text(
+              tr('Try the director', 'निर्देशक आज़माएँ'),
+              style: face(16, weight: 700),
+            ),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: ink.withValues(alpha: .6),
+              side: const BorderSide(color: Color(0x88b6c5e0)),
+              padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 19),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+            ),
+          ),
+        ]),
         if (phone && app.saved)
           TextButton.icon(
             onPressed: app.resume,

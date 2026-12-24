@@ -32,7 +32,10 @@ class _BoardState extends State<Board> {
     final id = task['id'];
     final message = actionName == 'repeat'
         ? 'Start another attempt for team ${task['owner']}? The current reading will be replaced.'
-        : Director(Evidence(app.tasks)).plan(lost: id)['message'];
+        : Director(Evidence(app.tasks)).plan(
+            lost: id,
+            exclude: List<int>.from(room['away'] ?? []),
+          )['message'];
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -66,6 +69,7 @@ class _BoardState extends State<Board> {
         : lilac;
     final team = task['owner'];
     final name = gravity ? 'Gravity' : 'Orbit · ${id ~/ 2}';
+    final priority = room['priority'] == id;
     final state = done
         ? gravity
               ? '${task['reading']} s'
@@ -97,7 +101,11 @@ class _BoardState extends State<Board> {
             Expanded(
               child: stack([
                 Text('Team $team · $name', style: face(15, weight: 680)),
-                copy(state, size: 13, color: color),
+                copy(
+                  priority ? 'Next up · $state' : state,
+                  size: 13,
+                  color: priority ? gold : color,
+                ),
               ]),
             ),
             if (app.role == 0) ...[
@@ -140,6 +148,7 @@ class _BoardState extends State<Board> {
           ],
         ),
         pad: 12,
+        border: priority ? gold : line,
         color: const Color(0xff101d35),
       ),
     );
@@ -240,9 +249,16 @@ class _BoardState extends State<Board> {
   Widget build(BuildContext context) {
     final e = Evidence(app.tasks);
     final host = app.role == 0, spectator = app.role == -1;
-    final visible = app.tasks.where(
-      (t) => host || spectator || t['owner'] == app.role,
-    );
+    final visible =
+        app.tasks
+            .where(
+              (t) => host || spectator || t['owner'] == app.role,
+            )
+            .toList()
+          ..sort((a, b) {
+            int rank(Json t) => room['priority'] == t['id'] ? -1 : t['id'];
+            return rank(a).compareTo(rank(b));
+          });
     final feedback = e.ready
         ? 'Evidence complete'
         : '${e.possible.length} possible worlds';
@@ -264,6 +280,13 @@ class _BoardState extends State<Board> {
                 : 'Team ${app.role}',
             size: 34,
           ),
+          if (host)
+            action(
+              'Ask director',
+              () => showDirector(context, app),
+              icon: Icons.auto_awesome,
+              secondary: true,
+            ),
           if (!app.solo)
             TextButton.icon(
               onPressed: () {
@@ -285,6 +308,29 @@ class _BoardState extends State<Board> {
           small,
           copy(
             '${room['students']} students · ${room['teams']} teams · ${room['goal']}',
+          ),
+        ],
+        if ((room['away'] as List? ?? []).isNotEmpty) ...[
+          small,
+          copy(
+            'Unavailable teams · ${(room['away'] as List).join(', ')}',
+            color: gold,
+          ),
+        ],
+        if (room['check'] != null) ...[gap, Checkpoint(app)],
+        if ((room['tracking'] as List? ?? []).isNotEmpty) ...[
+          gap,
+          box(
+            actions([
+              chip(
+                Icons.track_changes_rounded,
+                room['tracking'][0]['name'],
+                ice,
+              ),
+              copy(room['tracking'][0]['status'], color: mint),
+            ]),
+            pad: 14,
+            border: const Color(0x5561dbda),
           ),
         ],
         gap,
@@ -332,6 +378,10 @@ class _BoardState extends State<Board> {
                 stack([
                   tag('Flight director', color: gold),
                   small,
+                  if (room['advice']['diagnosis'] != null) ...[
+                    copy(room['advice']['diagnosis']),
+                    small,
+                  ],
                   copy(room['advice']['message'], color: paper),
                   if (host && room['advice']['prompt'] != null) ...[
                     gap,

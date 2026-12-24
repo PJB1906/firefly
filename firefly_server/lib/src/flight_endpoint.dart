@@ -3,8 +3,14 @@ import 'dart:math';
 import 'package:firefly_core/firefly_core.dart';
 import 'package:serverpod/serverpod.dart';
 import 'generated/protocol.dart';
+import 'director/coach.dart';
+import 'director/providers.dart';
 
 class FlightEndpoint extends Endpoint {
+  Providers _services(Session session) => Providers(
+    routerKey: session.serverpod.getPassword('openRouterKey'),
+    voiceKey: session.serverpod.getPassword('gnaniKey'),
+  );
   static final _launches = <String, List<DateTime>>{};
   Future<String> launch(
     Session session,
@@ -68,7 +74,7 @@ class FlightEndpoint extends Endpoint {
         state: jsonEncode(data),
       ),
     );
-    return _view(room, data, room.host);
+    return _view(session, room, data, room.host);
   }
 
   Future<String> join(
@@ -85,6 +91,9 @@ class FlightEndpoint extends Endpoint {
         return 'Choose a team from 1 to ${data['teams']}.';
       }
       final keys = data['keys'] as Json;
+      if (key == room.host || key == data['viewer']) {
+        return 'Please use a new team session.';
+      }
       if (keys.containsValue(key) && keys['$team'] != key) {
         return 'This session has another team.';
       }
@@ -103,11 +112,42 @@ class FlightEndpoint extends Endpoint {
     String action,
     String payload,
   ) async {
+    if (action == 'consult' || action == 'transcribe') {
+      final room = await _lookup(session, code);
+      if (room == null || key != room.host) {
+        return _error('Only the teacher can use the director.');
+      }
+      final data = jsonDecode(room.state) as Json;
+      if (data['claim'] != null) return _error('Mission already complete.');
+      final services = _services(session);
+      try {
+        if (action == 'transcribe') {
+          return jsonEncode({
+            'transcript': await services.transcribe(code, payload),
+          });
+        }
+        if (payload.length > 220 ||
+            !(payload.startsWith('free:') || payload.startsWith('local:'))) {
+          return _error('Check the request and keep it short.');
+        }
+        final input = payload.substring(payload.indexOf(':') + 1).trim();
+        if (input.isEmpty) return _error('Describe the classroom issue.');
+        final proposal = await services.consult(
+          Coach(data),
+          code,
+          input,
+          payload.startsWith('free:'),
+        );
+        return jsonEncode({...proposal, 'rev': room.revision});
+      } on FormatException catch (e) {
+        return _error(e.message);
+      }
+    }
     if (payload.length > 320) return _error('Invalid message.');
     if (action == 'snapshot') {
       final room = await _lookup(session, code);
       if (room == null) return _error('Room unavailable or expired.');
-      return _view(room, jsonDecode(room.state), key);
+      return _view(session, room, jsonDecode(room.state), key);
     }
     return _change(session, code, key, (room, data) {
       final role = _role(room, data, key);
@@ -123,9 +163,14 @@ class FlightEndpoint extends Endpoint {
           return 'This round has ended.';
         }
         data[action == 'exit' ? 'answers' : 'votes']['$role'] = value;
+        if (action == 'vote') Coach(data).followVotes(data);
         return null;
       }
       if (data['claim'] != null) return 'Mission already complete.';
+      if (action == 'respond') {
+        Coach.respond(data, role, payload);
+        return null;
+      }
       if (action == 'report') {
         final p = Packet.parse(payload, 'R', 7);
         final id = int.parse(p[1]);
@@ -173,6 +218,19 @@ class FlightEndpoint extends Endpoint {
         return null;
       }
       if (role != 0) return 'Only the teacher can change the mission.';
+      if (action == 'approve') {
+        final fields = payload.split('|');
+        if (fields.length != 4 || int.tryParse(fields[0]) != room.revision) {
+          return 'The room changed. Review a fresh plan before approving.';
+        }
+        final coach = Coach(data);
+        final ids = fields.last.isEmpty
+            ? <int>[]
+            : fields.last.split(',').map(int.parse).toList();
+        final plan = coach.plan(fields[1], ids, fields[2]);
+        coach.apply(data, plan);
+        return null;
+      }
       if (action == 'reveal') {
         if (!evidence.ready || evidence.possible.single.index != room.target) {
           return 'Both instruments need reliable data.';
@@ -193,14 +251,16 @@ class FlightEndpoint extends Endpoint {
         }
         if (action == 'reassign') {
           if (t['status'] == 'accepted') return 'Task already finished.';
-          t['owner'] = Director(evidence).plan(lost: id)['owner'];
+          final away = List<int>.from(data['away'] ?? []);
+          final alternative = Director(
+            evidence,
+          ).plan(lost: id, exclude: away)['owner'];
+          if (alternative == null) {
+            return 'Restore a team before moving this task.';
+          }
+          t['owner'] = alternative;
         }
-        t['attempt']++;
-        t['nonce'] = token(9);
-        t['status'] = 'waiting';
-        for (final field in ['packet', 'predictions', 'issue', 'reading']) {
-          t.remove(field);
-        }
+        Coach.rotate(t, t['owner']);
         data['history'].add(
           '${action == 'repeat' ? 'Repeat' : 'Reassigned'} · team ${t['owner']} · attempt ${t['attempt']}',
         );
@@ -232,7 +292,7 @@ class FlightEndpoint extends Endpoint {
           return;
         }
         last = room.revision;
-        yield _view(room, data, key);
+        yield _view(session, room, data, key);
       }
       await Future<void>.delayed(const Duration(milliseconds: 950));
     }
@@ -267,7 +327,7 @@ class FlightEndpoint extends Endpoint {
           room.revision++;
           await Mission.db.updateRow(session, room, transaction: tx);
         }
-        return _view(room, data, key);
+        return _view(session, room, data, key);
       });
     } on FormatException {
       return _error('Check the packet and scan again.');
@@ -286,13 +346,16 @@ class FlightEndpoint extends Endpoint {
   int _signal(Mission room, Json t) => t['kind'] == 'gravity'
       ? worlds[room.target].reading
       : (room.signalSector == t['id'] ? 1 : 0);
-  String _view(Mission room, Json data, String key) {
+  String _view(Session session, Mission room, Json data, String key) {
     final role = _role(room, data, key);
     if (role == null) return _error('Join this room first.');
     final tasks = (data['tasks'] as List).cast<Json>();
     final focus = GoalModel.shared.infer(data['goal']);
     final evidence = Evidence(tasks);
     final advice = Director(evidence, focus: focus).plan();
+    final coach = Coach(data);
+    final services = _services(session);
+    advice['diagnosis'] = coach.diagnosis;
     advice['focus'] = focus.label;
     advice['prompt'] = focus.prompt;
     final votes = (data['votes'] as Json).values;
@@ -329,6 +392,12 @@ class FlightEndpoint extends Endpoint {
       'role': role,
       'key': key,
       'advice': advice,
+      if (role == 0)
+        'providers': {'router': services.router, 'voice': services.voice},
+      'away': data['away'] ?? [],
+      'tracking': coach.log(data),
+      if (data['prioritize'] == true) 'priority': advice['task'],
+      if (data['check'] != null) 'check': Coach.checkView(data, role),
       'tasks': visible,
       'joined': (data['keys'] as Json).keys.toList(),
       for (final k in [

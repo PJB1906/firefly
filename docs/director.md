@@ -1,0 +1,30 @@
+# Flight Director · Field guide
+
+## One-minute test
+
+Click **Try the director** on the home screen. Choose **Quiz me on moons**, review the plan, and start the challenge. Answer incorrectly to see a hint, then revise your answer. The director tracks the recovery. You can still open both instruments and finish the mission.
+
+## Try a real disruption
+
+![A corrected answer after a director hint](checkpoint.png)
+
+1. Host 50 students across ten phones. Keep the host's screen separate from the read-only projector.
+2. Let Team 1 join and submit a timer. Ask a judge to choose two other teams that have lost their devices. No device settings need to change.
+3. Select **Ask director**. Type or dictate “Teams two and four have lost their phones”. Review the transcript if you used voice. Choose the optional free OpenRouter route for the model-assisted plan.
+4. Review the tool label, the assignments and the number of protected reports. Approve the handoff. The new owners can open tasks on joined devices or receive replacement QRs. The earlier tickets are stale.
+5. Have the replacement teams return valid observations. The tracker verifies their arrival. Try a conflicting team vote after both clues are in. An automatic class question targets timing or orbit evidence if there is no manually chosen question. Changing the vote updates the class status. No external model request is made in this automatic step.
+
+## What actually runs
+
+* Every new room revision triggers deterministic analysis of evidence, workload, survey coverage, disputes and collective votes. A local Bayesian model classifies teaching focus. The local instruction parser handles a limited set of English and Hindi commands. It is possible to misinterpret a request. Always review the affected teams.
+* With OpenRouter selected, the server asks a free tool-capable model for one read-only inspection. It runs the chosen evidence, vote or workload inspector, then sends its restricted result to a second completion for a typed proposal. The model can suggest a handoff, restore, repeat, checkpoint, priority or review. The server checks the team numbers, instrument rules and live revision. An unavailable model or malformed plan falls back visibly to the built-in planner. The model has no authority to unlock a planet.
+* A teacher approval commits a deterministic plan against a locked PostgreSQL room. Stale proposals require another review. The director watches replacement assignments and reports which ones pass. It can highlight the highest-value remaining observation and update that priority on later revisions.
+* A wrong vote can trigger an automatic question. A wrong answer to that question gets a hint. The tracker measures corrected responses separately from changes to the actual planet vote. These are in-app corrections, not a demonstrated improvement in learning.
+
+## Service setup
+
+The base app works without either credential. To enable a provider in your own project use Serverpod Cloud passwords named `openRouterKey` and `gnaniKey`, or those same keys under `development` in the ignored local server passwords file. Deploy after configuring secrets. Keep keys out of the client, chat, Git, screenshots and command history. Enable only free-only provider accounts with overage billing disabled.
+
+[OpenRouter free routing](https://openrouter.ai/docs/cookbook/get-started/free-models-router-playground) uses `openrouter/free` with zero ceilings for request, input and output prices. Each model-assisted plan uses at most two calls. Dart limits requests per running server process to twenty model plans and twenty voice requests per UTC day, with four plans and five clips per room. Restarts and multiple instances affect these soft limits. They cannot substitute for provider-side spending limits.
+
+[Gnani Prisma transcription](https://docs.gnani.ai/api/STT/speech-to-text) receives only short teacher recordings after an explicit send. The app buffers audio in memory, uses mono PCM16 at 16 kHz, and packages it as WAV on the server. Clips and transcripts are excluded from stored room state. Editing the transcript does not send it to OpenRouter unless the teacher separately chooses that service and requests a plan. External providers may process submitted data under their own terms. Use synthetic scenarios, avoid names and keep student voices out of the recording. Teacher instructions and cloud speech need a network connection. Existing offline QR labs work independently.

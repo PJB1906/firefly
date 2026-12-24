@@ -199,9 +199,9 @@ void guide(BuildContext context, Flight app) {
             gap,
             actions([
               for (final link in {
-                'Watch demo': '/releases/download/v1.0.0/Firefly-Demo.mp4',
+                'Watch demo': '/releases/latest/download/Firefly-Demo.mp4',
                 'Get Android app':
-                    '/releases/download/v1.0.0/Firefly-Android.apk',
+                    '/releases/latest/download/Firefly-Android.apk',
                 'Project & credits': '#readme',
               }.entries)
                 TextButton.icon(

@@ -159,6 +159,7 @@ class Flight extends ChangeNotifier {
     int count = 2,
     int target = -1,
     bool single = true,
+    bool briefing = false,
     String goal = 'Find our planet',
   }) => protect(() async {
     await enter(
@@ -166,7 +167,7 @@ class Flight extends ChangeNotifier {
           .launch(teams, count, target, single, goal)
           .timeout(const Duration(seconds: 18)),
     );
-    if (single) openLab(tasks.first);
+    if (single && !briefing) openLab(tasks.first);
   });
   Future<void> join(String pin, int team) => protect(() async {
     final id = 'member-$pin-$team';

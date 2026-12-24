@@ -1,0 +1,229 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:firefly_core/firefly_core.dart';
+import 'package:firefly_server/src/director/coach.dart';
+import 'package:firefly_server/src/director/providers.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:test/test.dart';
+import 'test_tools/serverpod_test_tools.dart';
+
+void main() {
+  test(
+    'Free model sees only the selected observation and proposes a legal action',
+    () async {
+      final cap = token();
+      final coach = Coach({
+        'tasks': assign(6, 30),
+        'solo': false,
+        'keys': <String, dynamic>{'3': cap},
+        'votes': <String, dynamic>{},
+        'goal': 'gravity',
+      });
+      var calls = 0;
+      final service = Providers(
+        routerKey: 'fixture',
+        create: () => MockClient((req) async {
+          final body = jsonDecode(utf8.decode(req.bodyBytes));
+          expect(body['model'], 'openrouter/free');
+          expect(body['provider']['max_price']['prompt'], 0);
+          expect(body['models'], isNull);
+          expect(req.body, isNot(contains(cap)));
+          expect(req.body, isNot(contains('nonce')));
+          calls++;
+          if (calls == 2) {
+            expect(body['messages'].last['role'], 'tool');
+            expect(body['messages'].last['content'], contains('unfinished'));
+          }
+          return http.Response(
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {
+                    'tool_calls': [
+                      {
+                        'id': 't$calls',
+                        'function': {
+                          'name': calls == 1 ? 'inspect_load' : 'propose',
+                          'arguments': calls == 1
+                              ? '{}'
+                              : jsonEncode({
+                                  'intent': 'recover',
+                                  'teams': [2, 4],
+                                  'topic': 'auto',
+                                }),
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+      );
+      final result = await service.consult(
+        coach,
+        'test',
+        'Teams 2 and 4 lost power',
+        true,
+      );
+      expect(result['inspection'], 'inspect_load');
+      expect(calls, 2);
+      expect(result['moves'], hasLength(2));
+    },
+  );
+  test('Gnani transport uses mono WAV and validates clip length', () async {
+    final audio = Uint8List(10000);
+    final header = Providers.wav(audio);
+    expect(ascii.decode(header.take(4).toList()), 'RIFF');
+    expect(ByteData.sublistView(header).getUint32(24, Endian.little), 16000);
+    expect(() => Providers.wav(Uint8List(300000)), throwsFormatException);
+    final svc = Providers(
+      voiceKey: 'fixture',
+      create: () => MockClient((req) async {
+        expect(req.url.host, 'api.vachana.ai');
+        expect(req.headers['X-API-Key-ID'], 'fixture');
+        final blob = latin1.decode(req.bodyBytes);
+        expect(blob, contains('prisma-v3.0'));
+        expect(blob, contains('teacher.wav'));
+        return http.Response(
+          '{"success":true,"transcript":"Team 2 lost power"}',
+          200,
+        );
+      }),
+    );
+    expect(
+      await svc.transcribe('trial', base64Encode(audio)),
+      'Team 2 lost power',
+    );
+  });
+  withServerpod('Flight Director', (s, endpoints) {
+    final ep = endpoints.flight;
+    Future<Json> launch() async =>
+        jsonDecode(await ep.launch(s, 6, 30, 1, false, 'Observe the moon'));
+    Future<Json> cmd(Json r, String action, String payload) async =>
+        jsonDecode(await ep.command(s, r['code'], r['key'], action, payload));
+    String approval(Json p) =>
+        [p['rev'], p['intent'], p['topic'], p['teams'].join(',')].join('|');
+    String report(Json t, {bool fail = false}) {
+      final job = Packet.decode(t['ticket']);
+      return Packet.report(job, fail ? -1 : job['signal'], [0, 0, 0, 0]);
+    }
+
+    test(
+      'Host only, stale proposal, multi-device loss and verification',
+      () async {
+        final h = await launch();
+        final team =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        for (final op in ['consult', 'transcribe', 'approve']) {
+          expect(
+            (await cmd(team, op, 'local:Team 2 offline'))['error'],
+            isNotNull,
+          );
+          expect(
+            (await cmd(
+              {...h, 'key': h['viewer']},
+              op,
+              'local:Team 2 offline',
+            ))['error'],
+            isNotNull,
+          );
+        }
+        expect(team['providers'], isNull);
+        final old = await cmd(h, 'consult', 'local:Teams 2 and 4 offline');
+        final initial = await cmd(h, 'report', report(h['tasks'][0]));
+        expect((await cmd(h, 'approve', approval(old)))['error'], isNotNull);
+        final fresh = await cmd(h, 'consult', 'local:Teams 2 and 4 offline');
+        expect(fresh['moves'], hasLength(2));
+        var r = await cmd(h, 'approve', approval(fresh));
+        expect(r['away'], [2, 4]);
+        expect(r['tasks'][0]['reading'], initial['tasks'][0]['reading']);
+        expect(
+          (await cmd(h, 'report', report(h['tasks'][1])))['error'],
+          isNotNull,
+        );
+        for (final i in [1, 3]) {
+          expect([2, 4], isNot(contains(r['tasks'][i]['owner'])));
+          r = await cmd(h, 'report', report(r['tasks'][i]));
+        }
+        expect(r['tracking'][0]['status'], contains('Verified'));
+        final restore = await cmd(h, 'consult', 'local:Restore team 4');
+        expect((await cmd(h, 'approve', approval(restore)))['away'], [2]);
+      },
+    );
+    test(
+      'Adaptive checkpoint tracks a real correction and resists replay',
+      () async {
+        final h = await launch();
+        final team =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        final p = await cmd(h, 'consult', 'local:Quiz me on moons');
+        final r = await cmd(h, 'approve', approval(p));
+        final id = r['check']['id'];
+        final wrong = await cmd(team, 'respond', '$id.1');
+        expect(wrong['check']['own'], false);
+        expect(wrong['check']['hint'], isNotNull);
+        final correct = await cmd(team, 'respond', '$id.0');
+        expect(correct['check']['recovered'], 1);
+        expect(correct['check']['correct'], 1);
+        expect((await cmd(team, 'respond', '$id.1'))['rev'], correct['rev']);
+        final p2 = await cmd(h, 'consult', 'local:Quiz me on gravity');
+        await cmd(h, 'approve', approval(p2));
+        expect((await cmd(team, 'respond', '$id.1'))['error'], isNotNull);
+      },
+    );
+    test(
+      'A conflicting vote automatically starts a check and a changed vote resolves it',
+      () async {
+        final h = await launch();
+        final team =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        for (final i in [0, 1, 3, 5]) {
+          await cmd(h, 'report', report(h['tasks'][i]));
+        }
+        final first = await cmd(team, 'vote', '0');
+        expect(first['check']['auto'], true);
+        expect(first['check']['question'], contains('8-second'));
+        final fixed = await cmd(team, 'vote', '1');
+        expect(fixed['check']['resolved'], true);
+        expect(fixed['planet'], isNull);
+      },
+    );
+    test(
+      'Spoken team numbers in English and Hindi preserve the team set',
+      () async {
+        final h = await launch();
+        expect(
+          (await cmd(h, 'consult', 'local:Team two lost its phone'))['teams'],
+          [2],
+        );
+        expect(
+          (await cmd(
+            h,
+            'consult',
+            'local:टीम दो और चार के फोन बंद हैं',
+          ))['teams'],
+          [2, 4],
+        );
+      },
+    );
+    test(
+      'Failed capture triggers a scoped repair and automatic follow-up',
+      () async {
+        final h = await launch();
+        final a = await cmd(h, 'report', report(h['tasks'][1], fail: true));
+        final p = await cmd(h, 'consult', 'local:What should we do next?');
+        expect(p['intent'], 'retry');
+        final r = await cmd(h, 'approve', approval(p));
+        expect(r['tasks'][1]['attempt'], 2);
+        expect(r['tasks'][0]['ticket'], a['tasks'][0]['ticket']);
+        final back = await cmd(h, 'report', report(r['tasks'][1]));
+        expect(back['tracking'][0]['status'], contains('Verified'));
+        expect(back['planet'], isNull);
+      },
+    );
+  });
+}

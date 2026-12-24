@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:firefly_core/firefly_core.dart';
@@ -9,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:record/record.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
@@ -23,6 +25,7 @@ part 'board.dart';
 part 'art.dart';
 part 'transfer.dart';
 part 'landfall.dart';
+part 'director.dart';
 
 final messenger = GlobalKey<ScaffoldMessengerState>();
 final flight = ChangeNotifierProvider((ref) => Flight());

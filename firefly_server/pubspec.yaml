@@ -11,6 +11,7 @@ resolution: workspace
 dependencies:
   firefly_core:
     path: ../firefly_core
+  http: ^1.7.0
   serverpod: 4.2.0
   serverpod_cloud_storage: 4.2.0
 

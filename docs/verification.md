@@ -1,6 +1,10 @@
 # Firefly verification
 
-## What was exercised
+## Version 1.1
+
+Fourteen automated tests passed, including the seven original regression cases. New coverage includes free-model tool routing and Gnani request formatting with simulated HTTP responses, stale approvals, recovery across several teams, restricted roles, hint and correction tracking, automatic vote checks, spoken numbers in English and Hindi, and follow-up after a bad capture. Static analysis found no issues. Local Chrome sessions completed a solo challenge and a ten-team device handoff. See the [release notes](https://github.com/PJB1906/firefly/releases/latest) for the live provider results.
+
+## Version 1.0 baseline
 
 | Check | Result |
 | --- | --- |
@@ -16,7 +20,7 @@
 
 The 50-student run is an integration exercise with ten software sessions, not a classroom pilot. The QR check used an independent decoder on the rendered code. Physical camera-to-camera scanning, low-end device performance and sustained load have not been measured. Two software-rendered emulator configurations exited on the instrument screen. The same APK completed the offline check with host graphics and Vulkan disabled. The hosted trial can expire or be paused.
 
-## Release file checksums
+## Version 1.0 release file checksums
 
 SHA-256 hashes for the release artifacts
 
