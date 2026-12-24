@@ -77,6 +77,7 @@ void main() {
           if (calls == 2) {
             expect(body['messages'].first['role'], 'system');
             expect(body['messages'].first['content'], contains('unfinished'));
+            expect(req.body, isNot(contains('discard-this-field')));
           }
           return http.Response(
             jsonEncode({
@@ -89,7 +90,7 @@ void main() {
                         'function': {
                           'name': calls == 1 ? 'inspect_load' : 'propose',
                           'arguments': calls == 1
-                              ? '{}'
+                              ? '{"team":2,"extra":"discard-this-field"}'
                               : jsonEncode({
                                   'intent': 'recover',
                                   'teams': [2, 4],

@@ -137,7 +137,13 @@ class Providers {
           : raw ?? <String, dynamic>{};
       if (args is! Json) reject('invalid parameters');
       final id = fn['name'] as String;
-      options['$id:${jsonEncode(args)}'] = {'name': id, 'args': args};
+      // The three read-only tools have no parameters. Some models echo a
+      // team number anyway. Discard every field before de-duplicating the
+      // selected inspection. Keep full validation for the action proposal.
+      final safeArgs = Coach.inspections.contains(id)
+          ? <String, dynamic>{}
+          : args;
+      options['$id:${jsonEncode(safeArgs)}'] = {'name': id, 'args': safeArgs};
     }
     if (options.length != 1) reject('conflicting calls');
     return options.values.single;
@@ -166,11 +172,6 @@ class Providers {
         'Compare votes and both clues for a class understanding check.',
       ),
     ]);
-    if ((first['args'] as Json).isNotEmpty) {
-      throw const FormatException(
-        'OpenRouter inspection · unexpected arguments',
-      );
-    }
     final tool = first['name'] as String;
     final result = coach.inspect(tool);
     // Free routing can switch providers. Use an independent request with

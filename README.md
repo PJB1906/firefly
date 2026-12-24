@@ -93,6 +93,8 @@ For a single web origin run `dart run tool/web.dart` at the repository root befo
 
 ### Verification
 
+To try the [50-learner simulation](firefly_flutter/tool/classroom.dart) on the public demo, run `dart run firefly_flutter/tool/classroom.dart --cloud` after installing dependencies. It exercises ten team sessions, two lost devices, a Hindi instruction and a team that changes its mind twice. See [how to reproduce it](docs/verification.md) for the scope and limits.
+
 ```sh
 dart analyze
 cd firefly_server

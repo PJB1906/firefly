@@ -8,6 +8,16 @@ The Android 1.1.0 release APK (build 3) launched in an Android 15 emulator, open
 
 Local Chrome sessions completed a solo challenge and a ten-team device handoff. A separate live Serverpod Cloud test used OpenRouter to inspect team workload after two simulated phone failures. Both replacement reports passed verification. Earlier free model attempts fell back to the built-in planner. Gnani processed sample speech in Hindi through the hosted API and English through a simulated browser microphone. Testing with samples leaves classroom noise and real phone microphone quality unmeasured. See the [release notes](https://github.com/PJB1906/firefly/releases/latest) for the final builds.
 
+## Reproduce a class with two phone failures
+
+Run the [classroom simulation](../firefly_flutter/tool/classroom.dart) from the workspace root after installing dependencies. The command below creates one short-lived room on the public demo. Omit `--cloud` to use your own server at localhost port 8080.
+
+```sh
+dart run firefly_flutter/tool/classroom.dart --cloud
+```
+
+The hosted run passed fourteen checks. Ten anonymous team sessions represent fifty simulated predictions. After the first timer arrives, a Hindi text request reports two unavailable phones. The check verifies that a previous assignment ticket fails, accepted data survives and active teams can submit all remaining observations. The director then follows a Mars → Earth → Venus vote sequence. It changes the question, gives a hint, records a correction and waits for a revised vote. The script checks that the projector receives no private tickets and the teacher controls the reveal. The script uses the built-in planner. It does not call either external AI service.
+
 ## Version 1.0 baseline
 
 | Check | Result |
