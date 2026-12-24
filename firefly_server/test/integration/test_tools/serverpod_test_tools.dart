@@ -292,6 +292,43 @@ class _FlightEndpoint {
     });
   }
 
+  _ida.Stream<String> relay(
+    _ist.TestSessionBuilder sessionBuilder,
+    String code,
+    String key,
+    _ida.Stream<String> frames,
+  ) {
+    var _localTestStreamManager = _ist.TestStreamManager<String>();
+    _ist.callStreamFunctionAndHandleExceptions(
+      () async {
+        var _localUniqueSession =
+            (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+              endpoint: 'flight',
+              method: 'relay',
+            );
+        var _localCallContext = await _endpointDispatch
+            .getMethodStreamCallContext(
+              createSessionCallback: (_) => _localUniqueSession,
+              endpointPath: 'flight',
+              methodName: 'relay',
+              arguments: {
+                'code': code,
+                'key': key,
+              },
+              requestedInputStreams: ['frames'],
+              serializationManager: _serializationManager,
+            );
+        await _localTestStreamManager.callStreamMethod(
+          _localCallContext,
+          _localUniqueSession,
+          {'frames': frames},
+        );
+      },
+      _localTestStreamManager.outputStreamController,
+    );
+    return _localTestStreamManager.outputStreamController.stream;
+  }
+
   _ida.Stream<String> watch(
     _ist.TestSessionBuilder sessionBuilder,
     String code,

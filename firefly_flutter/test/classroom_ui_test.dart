@@ -9,6 +9,59 @@ void main() {
   final assignment = Packet.assignment(room, assign(2, 10).last, 1, 5);
   final report = Packet.report(Packet.decode(assignment), 1, [1, 0, 3, 1]);
 
+  testWidgets('All ten stars fit a narrow screen and follow private votes', (
+    tester,
+  ) async {
+    final data = <String, dynamic>{
+      'teams': 10,
+      'lit': [1, 2, 3, 4, 5, 6, 7, 8],
+      'away': [9],
+    };
+    for (final reduced in [false, true]) {
+      Future<void> show() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: Scaffold(
+                body: SizedBox(
+                  width: 248,
+                  child: FinalConstellation(Participation(data)),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+
+      await show();
+      expect(find.text('Waiting for 10'), findsOneWidget);
+      data['lit'].add(10);
+      await show();
+      expect(find.text('Class ready'), findsOneWidget);
+      expect(find.text('9 / 10 stars lit'), findsOneWidget);
+      data['lit'].remove(10);
+    }
+  });
+
+  test(
+    'An excused team can still light its star and host votes never count',
+    () {
+      final data = <String, dynamic>{
+        'teams': 2,
+        'votes': <String, dynamic>{'0': 2},
+        'away': [2],
+      };
+      expect(Participation(data).ready, isFalse);
+      data['votes']['1'] = 2;
+      expect(Participation(data).ready, isTrue);
+      data['votes']['2'] = 1;
+      expect(Participation(data).lit, {1, 2});
+    },
+  );
+
   test('The reader accepts only a usable packet for the correct side', () {
     expect(scanIssue(assignment), isNull);
     expect(scanIssue(Packet.pack('S', [room, 2])), isNull);

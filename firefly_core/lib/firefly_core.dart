@@ -84,6 +84,28 @@ class Evidence {
       : 'No moon detected';
 }
 
+/// Participation is independent of scientific certainty. Missing devices
+/// never hold a class hostage. An absent team can still vote via the host.
+class Participation {
+  final Set<int> lit, away;
+  final int size;
+  Participation(Json room)
+    : size = room['teams'],
+      away = Set<int>.from(room['away'] ?? []),
+      lit = room['lit'] != null
+          ? Set<int>.from(room['lit'])
+          : (room['votes'] as Json).keys
+                .map(int.parse)
+                .where((i) => i > 0)
+                .toSet();
+  List<int> get missing => [
+    for (int i = 1; i <= size; i++)
+      if (!away.contains(i) && !lit.contains(i)) i,
+  ];
+  bool get ready => missing.isEmpty && lit.isNotEmpty;
+  String get summary => '${lit.length} / $size stars lit';
+}
+
 /// Class packets carry a check digit for accidental transcription errors.
 /// Assignment nonces are verified against the host's server-side room.
 class Packet {

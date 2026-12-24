@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:firefly_core/firefly_core.dart';
@@ -44,11 +45,15 @@ class FlightEndpoint extends Endpoint {
     final random = Random.secure();
     final planet = target < 0 ? random.nextInt(4) : target;
     final tasks = assign(teams, students);
+    for (final task in tasks) {
+      task['since'] = now.millisecondsSinceEpoch;
+    }
     final signal = worlds[planet].hasMoon
         ? 2 * (1 + random.nextInt(teams ~/ 2))
         : 0;
     final data = <String, dynamic>{
       'solo': solo,
+      'started': now.millisecondsSinceEpoch,
       'goal': goal,
       'students': students,
       'tasks': tasks,
@@ -59,9 +64,6 @@ class FlightEndpoint extends Endpoint {
       'answers': <String, dynamic>{},
       'votes': <String, dynamic>{},
     };
-    if (random.nextInt(10) == 0) {
-      await Mission.db.deleteWhere(session, where: (m) => m.expires < now);
-    }
     final room = await Mission.db.insertRow(
       session,
       Mission(
@@ -99,6 +101,13 @@ class FlightEndpoint extends Endpoint {
       }
       if (keys['$team'] != null && keys['$team'] != key) {
         return 'Team $team already joined. Choose another team.';
+      }
+      if (keys['$team'] == null) {
+        for (final t in data['tasks']) {
+          if (t['owner'] == team && t['status'] == 'waiting') {
+            t['since'] = DateTime.now().millisecondsSinceEpoch;
+          }
+        }
       }
       keys['$team'] = key;
       return null;
@@ -144,6 +153,20 @@ class FlightEndpoint extends Endpoint {
       }
     }
     if (payload.length > 320) return _error('Invalid message.');
+    if (action == 'close') {
+      final result = await session.db.transaction((tx) async {
+        final room = await _lookup(session, code, tx);
+        if (room == null || room.host != key) {
+          return _error('Only the teacher can end this class.');
+        }
+        await Mission.db.deleteRow(session, room, transaction: tx);
+        return jsonEncode({'closed': true});
+      });
+      if (jsonDecode(result)['closed'] == true) {
+        await _notify(session, code, -1);
+      }
+      return result;
+    }
     if (action == 'snapshot') {
       final room = await _lookup(session, code);
       if (room == null) return _error('Room unavailable or expired.');
@@ -162,6 +185,13 @@ class FlightEndpoint extends Endpoint {
         if ((action == 'exit') != (data['claim'] != null)) {
           return 'This round has ended.';
         }
+        if (action == 'vote' && !evidence.ready) {
+          return 'Collect both clues first.';
+        }
+        if (action == 'vote' && role == 0 && data['solo'] != true) {
+          return 'Record a team prediction instead.';
+        }
+        if (action == 'vote') (data['offlineVotes'] as List?)?.remove(role);
         data[action == 'exit' ? 'answers' : 'votes']['$role'] = value;
         if (action == 'vote') Coach(data).followVotes(data);
         return null;
@@ -212,12 +242,43 @@ class FlightEndpoint extends Endpoint {
               ? 'The timing is outside calibration.'
               : 'The trace needs verification.';
         }
+        if (correct) {
+          data['firstReport'] ??= DateTime.now().millisecondsSinceEpoch;
+        }
+        if (correct && Evidence(tasks).ready) Coach(data).followVotes(data);
         data['history'].add(
           'Team ${t['owner']} · ${t['kind']} · ${correct ? 'recorded' : 'check requested'}',
         );
         return null;
       }
       if (role != 0) return 'Only the teacher can change the mission.';
+      if (action == 'wait') {
+        data['quietUntil'] = DateTime.now().millisecondsSinceEpoch + 90000;
+        return null;
+      }
+      if (action == 'record') {
+        final f = payload.split('.');
+        if (f.length != 2 || !evidence.ready || data['solo'] == true) {
+          return 'Check the prediction round.';
+        }
+        final id = int.tryParse(f[0]), value = int.tryParse(f[1]);
+        if (id == null ||
+            id < 1 ||
+            id > data['teams'] ||
+            value == null ||
+            value < 0 ||
+            value > 3) {
+          return 'Choose a team and a planet.';
+        }
+        final recorded = (data['offlineVotes'] ??= <int>[]) as List;
+        if (data['votes']['$id'] != null && !recorded.contains(id)) {
+          return 'This team has already voted online.';
+        }
+        if (!recorded.contains(id)) recorded.add(id);
+        data['votes']['$id'] = value;
+        Coach(data).followVotes(data);
+        return null;
+      }
       if (action == 'approve') {
         final fields = payload.split('|');
         if (fields.length != 4 || int.tryParse(fields[0]) != room.revision) {
@@ -235,8 +296,19 @@ class FlightEndpoint extends Endpoint {
         if (!evidence.ready || evidence.possible.single.index != room.target) {
           return 'Both instruments need reliable data.';
         }
-        final guess = int.tryParse(payload);
+        final fields = payload.split('|');
+        final needOverride = data['solo'] != true && !Participation(data).ready;
+        if (fields.length > 1 &&
+            (fields.length != 2 ||
+                int.tryParse(fields.last) != room.revision)) {
+          return 'Participation changed. Review the new votes.';
+        }
+        if (needOverride && fields.length != 2) {
+          return 'Waiting for team predictions. Confirm to reveal early.';
+        }
+        final guess = int.tryParse(fields.first);
         if (guess == null || guess < 0 || guess > 3) return 'Choose a planet.';
+        if (needOverride) data['early'] = true;
         data['claim'] = guess;
         return null;
       }
@@ -260,6 +332,11 @@ class FlightEndpoint extends Endpoint {
           }
           t['owner'] = alternative;
         }
+        if (evidence.ready) {
+          data['votes'] = <String, dynamic>{};
+          data.remove('offlineVotes');
+          if (data['check']?['auto'] == true) data.remove('check');
+        }
         Coach.rotate(t, t['owner']);
         data['history'].add(
           '${action == 'repeat' ? 'Repeat' : 'Reassigned'} · team ${t['owner']} · attempt ${t['attempt']}',
@@ -270,32 +347,136 @@ class FlightEndpoint extends Endpoint {
     });
   }
 
-  Stream<String> watch(
+  // Short classroom commands ride the already open WebSocket. Never
+  // retry an ambiguous write automatically (except idempotent reports).
+  Stream<String> relay(
     Session session,
     String code,
     String key,
-    int revision,
+    Stream<String> frames,
   ) async* {
-    var last = revision;
-    bool first = true;
-    while (true) {
-      final room = await _lookup(session, code);
-      if (room == null) {
-        yield _error('Mission expired.');
+    yield 'ready';
+    await for (final frame in frames) {
+      if (frame.length > 400) return;
+      final head = frame.indexOf('|');
+      final tail = frame.indexOf('|', head + 1);
+      if (head <= 0 ||
+          tail <= head ||
+          int.tryParse(frame.substring(0, head)) == null) {
         return;
       }
-      if (first || room.revision != last) {
-        first = false;
-        final data = jsonDecode(room.state) as Json;
-        if (_role(room, data, key) == null) {
-          yield _error('Please rejoin.');
-          return;
-        }
-        last = room.revision;
-        yield _view(session, room, data, key);
+      final action = frame.substring(head + 1, tail);
+      if (!const {
+        'vote',
+        'exit',
+        'respond',
+        'report',
+        'approve',
+        'record',
+        'repeat',
+        'reassign',
+        'reveal',
+        'wait',
+      }.contains(action)) {
+        return;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 950));
+      final response = await command(
+        session,
+        code,
+        key,
+        action,
+        frame.substring(tail + 1),
+      );
+      yield '${frame.substring(0, head)}|$response';
     }
+  }
+
+  // Publish a revision only, after commit. Subscribers always re-authorize
+  // against a fresh row and build a private projection for their capability.
+  Future<void> _notify(Session s, String code, int revision) async {
+    try {
+      await s.messages.postMessage(
+        'mission:$code',
+        RoomPulse(revision: revision),
+      );
+    } catch (_) {
+      s.log(
+        'Room notification unavailable. Watchers will resync.',
+        level: LogLevel.warning,
+      );
+    }
+  }
+
+  Stream<String> watch(Session session, String code, String key, int revision) {
+    late final StreamController<String> out;
+    StreamSubscription<RoomPulse>? pulses;
+    Timer? catchUp;
+    var last = -1, reading = false, dirty = false, stopped = false;
+    String? alert;
+    Future<void> sync() async {
+      dirty = true;
+      if (reading || stopped) return;
+      reading = true;
+      try {
+        while (dirty && !stopped) {
+          dirty = false;
+          final room = await _lookup(session, code);
+          if (stopped) return;
+          if (room == null) {
+            out.add(_error('Class ended or expired.'));
+            unawaited(out.close());
+            return;
+          }
+          final data = jsonDecode(room.state) as Json;
+          final role = _role(room, data, key);
+          if (role == null) {
+            out.add(_error('Please rejoin.'));
+            unawaited(out.close());
+            return;
+          }
+          final next = role == 0
+              ? Coach(
+                  data,
+                ).intervention(data, DateTime.now().millisecondsSinceEpoch)
+              : null;
+          final marker = next?['title'] as String?;
+          if (room.revision > last || marker != alert) {
+            last = room.revision;
+            alert = marker;
+            out.add(_view(session, room, data, key));
+          }
+        }
+      } catch (e, st) {
+        if (!stopped && !out.isClosed) {
+          out.addError(e, st);
+          unawaited(out.close());
+        }
+      } finally {
+        reading = false;
+      }
+    }
+
+    out = StreamController<String>(
+      onListen: () {
+        // Subscribe before the first read to cover a concurrent join or vote.
+        pulses = session.messages
+            .createStream<RoomPulse>('mission:$code')
+            .listen((p) {
+              if (p.revision > last || p.revision < 0) unawaited(sync());
+            });
+        catchUp = Timer.periodic(
+          const Duration(seconds: 10),
+          (_) => unawaited(sync()),
+        );
+        unawaited(sync());
+      },
+      onCancel: () async {
+        stopped = true;
+        catchUp?.cancel();
+        await pulses?.cancel();
+      },
+    );
+    return out.stream;
   }
 
   String _error(String message) => jsonEncode({'error': message});
@@ -315,7 +496,8 @@ class FlightEndpoint extends Endpoint {
     String? Function(Mission, Json) mutate,
   ) async {
     try {
-      return await session.db.transaction((tx) async {
+      int? committed;
+      final result = await session.db.transaction((tx) async {
         final room = await _lookup(session, code, tx);
         if (room == null) return _error('Room unavailable or expired.');
         final data = jsonDecode(room.state) as Json;
@@ -326,9 +508,12 @@ class FlightEndpoint extends Endpoint {
           room.state = encoded;
           room.revision++;
           await Mission.db.updateRow(session, room, transaction: tx);
+          committed = room.revision;
         }
         return _view(session, room, data, key);
       });
+      if (committed != null) await _notify(session, code, committed!);
+      return result;
     } on FormatException {
       return _error('Check the packet and scan again.');
     }
@@ -388,6 +573,34 @@ class FlightEndpoint extends Endpoint {
     }).toList();
     return jsonEncode({
       'code': room.code,
+      'votes': {
+        if (data['votes']['$role'] != null) '$role': data['votes']['$role'],
+      },
+      'lit': Participation(data).lit.toList()..sort(),
+      if (role == 0) ...{
+        'intervention': coach.intervention(
+          data,
+          DateTime.now().millisecondsSinceEpoch,
+        ),
+        'offlineVotes': data['offlineVotes'] ?? [],
+        if (data['firstReport'] != null && data['started'] != null)
+          'firstSeconds':
+              ((data['firstReport'] as int) - (data['started'] as int)) ~/ 1000,
+      },
+      'early': data['early'] == true,
+      'exitCount': (data['answers'] as Json).keys.where((i) => i != '0').length,
+      if (data['claim'] != null)
+        'exitCorrect': (data['answers'] as Json).entries
+            .where(
+              (e) =>
+                  e.key != '0' &&
+                  worlds[e.value].reading == worlds[room.target].reading &&
+                  worlds[e.value].hasMoon != worlds[room.target].hasMoon,
+            )
+            .length,
+      'answers': {
+        if (data['answers']['$role'] != null) '$role': data['answers']['$role'],
+      },
       'rev': room.revision,
       'role': role,
       'key': key,
@@ -406,8 +619,7 @@ class FlightEndpoint extends Endpoint {
         'goal',
         'solo',
         'history',
-        'votes',
-        'answers',
+
         'claim',
       ])
         k: data[k],

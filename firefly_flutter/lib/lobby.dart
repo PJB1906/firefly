@@ -49,7 +49,7 @@ class Lobby extends StatelessWidget {
           ),
           child: copy(
             tr(
-              'Your lander lost its coordinates. Measure gravity and search for moons to discover where you landed.',
+              'One class. Two instruments. Measure gravity, search for moons and light up the sky together.',
               'आपका यान कहाँ उतरा? गुरुत्व मापें और उपग्रह खोजकर ग्रह की पहचान करें।',
             ),
             size: phone ? 16 : 18,
@@ -58,45 +58,27 @@ class Lobby extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         actions([
-          FilledButton.icon(
-            onPressed: () => app.launch(),
-            icon: const Icon(Icons.play_arrow_rounded, size: 27),
-            label: Text(
-              tr('Start solo mission', 'अकेले खेलें'),
-              style: face(17, color: ink, weight: 780),
-            ),
-            style: FilledButton.styleFrom(
-              backgroundColor: gold,
-              foregroundColor: ink,
-              padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 26),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
+          action(
+            tr('Host a class', 'कक्षा बनाएँ'),
+            () => app.go('host'),
+            icon: Icons.groups_2_rounded,
           ),
-          OutlinedButton.icon(
-            onPressed: () async {
-              final navigator = Navigator.of(context);
-              await app.launch(briefing: true);
-              if (app.page == 'board' && app.solo && navigator.mounted) {
-                await showDirector(navigator.overlay!.context, app);
-              }
-            },
-            icon: const Icon(Icons.auto_awesome_rounded, color: gold, size: 20),
-            label: Text(
-              tr('Try the director', 'निर्देशक आज़माएँ'),
-              style: face(16, weight: 700),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: ink.withValues(alpha: .6),
-              side: const BorderSide(color: Color(0x88b6c5e0)),
-              padding: const EdgeInsets.symmetric(vertical: 19, horizontal: 19),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
+          action(
+            tr('Join a team', 'टीम से जुड़ें'),
+            () => app.go('join'),
+            icon: Icons.hub_outlined,
+            secondary: true,
           ),
         ]),
+        small,
+        TextButton.icon(
+          onPressed: () => app.go('showcase'),
+          icon: const Icon(Icons.splitscreen_rounded, color: ice),
+          label: Text(
+            tr('Try the two-screen demo', 'दो स्क्रीन पर आज़माएँ'),
+            style: face(16, color: ice, weight: 740),
+          ),
+        ),
         if (phone && app.saved)
           TextButton.icon(
             onPressed: app.resume,
@@ -114,7 +96,21 @@ class Lobby extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: () => app.go(page),
+          onTap: () async {
+            if (page == 'single') {
+              await app.launch();
+            } else if (page == 'film') {
+              final ok = await launchUrl(
+                Uri.parse(
+                  'https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4',
+                ),
+                mode: LaunchMode.externalApplication,
+              );
+              if (!ok) notice('Open the demo from the Firefly repository.');
+            } else {
+              app.go(page);
+            }
+          },
           child: Padding(
             padding: EdgeInsets.symmetric(
               horizontal: phone ? 12 : 18,
@@ -146,18 +142,18 @@ class Lobby extends StatelessWidget {
       );
       final choices = [
         entry(
-          Icons.groups_2_outlined,
+          Icons.play_circle_outline_rounded,
           ice,
-          tr('Host a class', 'कक्षा बनाएँ'),
-          tr('Set up a shared mission', 'टीमों के लिए अभियान'),
-          'host',
+          tr('Watch the film', 'फ़िल्म देखें'),
+          tr('100 seconds · MP4', '100 सेकंड · MP4'),
+          'film',
         ),
         entry(
-          Icons.hub_outlined,
+          Icons.rocket_launch_outlined,
           lilac,
-          tr('Join a team', 'टीम से जुड़ें'),
-          tr('Enter a room code', 'कक्षा कोड डालें'),
-          'join',
+          tr('Start solo mission', 'अकेले खेलें'),
+          tr('Explore on your own', 'अकेले खोजें'),
+          'single',
         ),
         entry(
           Icons.qr_code_scanner_rounded,

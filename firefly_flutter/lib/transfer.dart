@@ -188,11 +188,13 @@ String? scanIssue(String raw, {String? resultRoom}) {
   if (data.isEmpty) return 'Scan or paste the complete code.';
   try {
     if (resultRoom != null) {
-      if (!data.startsWith('FF1.R.'))
+      if (!data.startsWith('FF1.R.')) {
         return 'Show the result code from the student phone.';
+      }
       final parts = Packet.parse(data, 'R', 7);
-      if (parts.first != resultRoom)
+      if (parts.first != resultRoom) {
         return 'That result belongs to another class.';
+      }
       if (parts[6].split('-').length != 4 ||
           [
             parts[1],
@@ -205,8 +207,9 @@ String? scanIssue(String raw, {String? resultRoom}) {
       }
     } else if (data.startsWith('FF1.S.')) {
       final parts = Packet.parse(data, 'S', 2);
-      if (!worlds.asMap().containsKey(int.tryParse(parts[1])))
+      if (!worlds.asMap().containsKey(int.tryParse(parts[1]))) {
         return 'Invalid class summary.';
+      }
     } else if (data.startsWith('FF1.A.')) {
       Packet.decode(data);
     } else {

@@ -174,9 +174,11 @@ class _DirectorDeskState extends State<DirectorDesk>
       error = null;
     });
     try {
-      final raw = await client.flight
-          .command(code, keyToken, name, payload)
-          .timeout(const Duration(seconds: 23));
+      final raw =
+          await (name == 'approve'
+                  ? app.dispatch(name, payload)
+                  : client.flight.command(code, keyToken, name, payload))
+              .timeout(const Duration(seconds: 23));
       if (!mounted) return;
       final response = app._parse(raw);
       if (name == 'transcribe') {

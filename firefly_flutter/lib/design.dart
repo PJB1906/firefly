@@ -190,7 +190,13 @@ void guide(BuildContext context, Flight app) {
             tag('Classroom', color: gold),
             small,
             copy(
-              'Host a class, share your room code and assign one team per device. Offline teams can scan an assignment QR in the Android app, then show their result to the teacher.',
+              'Host a class, share your room code and assign one team per device. Keep the teacher online. Offline teams can scan a QR in the installed Android app, then show the result to the teacher.',
+            ),
+            gap,
+            tag('Final constellation', color: gold),
+            small,
+            copy(
+              'Vote privately after both clues are in. Each team lights one star. Teachers can record offline votes, confirm an early reveal or end the room. Use the two-screen demo to try both roles.',
             ),
             gap,
             copy(

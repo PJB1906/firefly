@@ -70,6 +70,20 @@ class EndpointFlight extends _isc.EndpointRef {
     },
   );
 
+  _ida.Stream<String> relay(
+    String code,
+    String key,
+    _ida.Stream<String> frames,
+  ) => caller.callStreamingServerEndpoint<_ida.Stream<String>, String>(
+    'flight',
+    'relay',
+    {
+      'code': code,
+      'key': key,
+    },
+    {'frames': frames},
+  );
+
   _ida.Stream<String> watch(
     String code,
     String key,

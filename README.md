@@ -3,9 +3,13 @@
 **A science lab for fifty students, ten shared phones and one internet connection.**  
 LightHouse × Serverpod · Track 01 · Here Together
 
-[Play Firefly](https://firefly-lab.serverpod.space/) · [Captioned demo](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
+[**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Captioned Hindi story (1.1)](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
 
 [![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
+
+[![Two independent browser views sharing observations and lighting team stars](docs/live-class.jpg)](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4)
+
+**What was tested** — A physical Android phone and a laptop completed a cloud lesson and a separate two-camera exchange with phone Wi-Fi and mobile data off. The 71-second recording above uses two browser sessions. The ten-team, fifty-prediction scenario is a simulation. A classroom pilot remains the next step.
 
 ## The challenge
 
@@ -15,12 +19,17 @@ Many classrooms have fewer connected devices than learners. Firefly gives each s
 
 ## Try it in under three minutes
 
-**Try the director** on the opening screen for a quick challenge. Choose “Quiz me on moons”. Give a wrong answer, read the hint, then correct it. For a live classroom surprise, tell the director “Teams two and four lost their phones” in a room with six or more teams. Approve the proposed transfers and return the replacement results. See [the director guide](docs/director.md) for voice, model routing, data handling and a judging walkthrough.
+Start with the **two-screen demo**. It creates a real Serverpod room and three anonymous sessions on one display. Release the pendulum on the team side, then press **Team 2 lost its phone** on the teacher side. Review the built-in director’s workload comparison and approve. Send the sky observation from the replacement team, vote and light the constellation. For two physical screens, use **Host a class** and **Join a team** instead.
+
+For a quick challenge, open **Ask director** in a class. Choose “Quiz me on moons”. Give a wrong answer on a team screen, read the hint, then correct it. For a live classroom surprise, tell the director “Teams two and four lost their phones” in a room with six or more teams. Approve the proposed transfers and return the replacement results. See [the director guide](docs/director.md) for voice, model routing, data handling and a judging walkthrough.
 
 1. **One screen** — Choose **Start solo mission**. Use **Report an incomplete capture** to see how the director recovers. Repeat the trial, time five swings and send the reading.
 2. **Make a claim** — Compare all three orbit frames. Select **Moving object** if the gold point moves, or **No movement** if it stays still. Combine both clues. Lock a prediction and answer the follow-up after the reveal.
 3. **With a class** — Choose **Host a class**, pick 50 students and change the number of team devices. Try the goal “Compare mass and pendulum timing” and then “Search for moons in each sector”. Watch the plan change. Launch and share the seven-character code. One device joins per team. Use **Project** for a read-only screen.
 4. **Plan for failure** — Use the menu on a waiting task to approve a handoff. The new team receives the missing instrument or sector. The old ticket stops working. An incomplete negative survey cannot unlock a reveal.
+
+5. **Final Constellation** — Every team privately predicts a planet. The class sees a numbered star for each vote. The teacher can record offline choices and explicitly confirm an early reveal. A teacher-approved absence excuses the missing team. Only sufficient evidence unlocks the reveal.
+6. **Check understanding** — Change just the moon clue in the exit question. The teacher sees anonymous team totals, time to first reading and participation. Use **End class** to delete the room.
 
 For a live presentation, use two teams. Ask the audience to explain which other planet would fit if only the moon observation changed.
 
@@ -68,7 +77,15 @@ The artificial survey puts one detectable trace in one assigned sector on a worl
 * **firefly_client** is generated from the Serverpod endpoint. The API has launch, join, command and watch operations. A Serverpod stream emits room revisions. Its server loop checks PostgreSQL roughly once per second per subscriber. This is a classroom-scale design.
 * **firefly_server** stores one PostgreSQL row per mission with a revision, expiry, hidden destination and JSON state. Row locks serialize writes. Role-specific responses keep the answer hidden until reveal. Repeated identical reports count once. Attempt numbers and new nonces invalidate replaced tickets.
 * **firefly_core** contains the shared model, simulation rules, packet parser and planner. QR packets include an error-detection checksum. They are readable, not encrypted. A person inspecting an assignment can see its simulated signal. Use this as a cooperative activity, not a secure exam.
-* Room access expires after six hours. Expired rows are cleaned opportunistically on later launches. Local resume data can remain on shared devices. Keep teacher and projector links private, avoid personal information in the goal, and clear app storage after a shared-device session. There is no school identity integration.
+* Room access expires after six hours. Teachers can delete the room immediately. The server also sweeps expired rows at startup and every 15 minutes. Local resume data can remain on shared devices. Keep teacher and projector links private, avoid personal information in the goal, and clear app storage after a shared-device session. There is no school identity integration.
+
+## How updates travel
+
+The app sends short actions over an open WebSocket with individual acknowledgements. An HTTP endpoint remains available while it connects. Each committed update posts a room revision through Serverpod messages. Watchers retrieve an authorized projection from PostgreSQL and reconcile every ten seconds in case a notification was missed. Across multiple processes, immediate fan-out requires a shared message broker. The client rejects older revisions and refreshes after a disconnect.
+
+A built-in monitor checks for disputed reports or a still-needed task waiting at least one minute after work has begun. It suggests a handoff and explains the available workload. The teacher can wait another 90 seconds, or approve and verify the replacement. The monitor makes no paid or background model calls.
+
+[Field pilot checklist](docs/pilot.md) · [Tests and limitations](docs/verification.md)
 
 ## Run from source
 

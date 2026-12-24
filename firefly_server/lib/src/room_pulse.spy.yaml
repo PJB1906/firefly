@@ -1,0 +1,4 @@
+class: RoomPulse
+serverOnly: true
+fields:
+  revision: int

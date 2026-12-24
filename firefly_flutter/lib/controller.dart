@@ -15,7 +15,7 @@ class Local {
     }
   }
 
-  static Future<void> save(String key, Object value) async {
+  static Future<void> save(String key, Object? value) async {
     final str = jsonEncode(value);
     if (db != null) {
       await db!.insert('cache', {
@@ -57,9 +57,17 @@ class Flight extends ChangeNotifier {
   Flight() {
     unawaited(_startup());
   }
+  CommandLink? link;
+  Future<String> dispatch(String name, Object value) =>
+      link?.send(name, value) ??
+      client.flight.command(code, room['key'], name, value.toString());
   Future<void> _startup() async {
     saved = await Local.read('room') != null;
     notifyListeners();
+    if (Uri.base.queryParameters['demo'] == '1') {
+      go('showcase');
+      return;
+    }
     final view = Uri.base.queryParameters['view']?.split('.');
     if (view != null && view.length == 2) {
       await protect(
@@ -108,6 +116,8 @@ class Flight extends ChangeNotifier {
     reconnect?.cancel();
     subscription?.cancel();
     subscription = null;
+    link?.close();
+    link = null;
   }
 
   @override
@@ -189,6 +199,8 @@ class Flight extends ChangeNotifier {
 
   void _listen() {
     final current = generation;
+    link?.close();
+    if (role >= 0) link = CommandLink(client, code, room['key']);
     subscription?.cancel();
     reconnect?.cancel();
     void lost() {
@@ -207,8 +219,7 @@ class Flight extends ChangeNotifier {
             try {
               _apply(raw);
             } on FormatException catch (e) {
-              _stop();
-              notice(e.message);
+              _ended(e.message);
             }
           },
           onError: (_) => lost(),
@@ -216,6 +227,23 @@ class Flight extends ChangeNotifier {
           cancelOnError: true,
         );
   }
+
+  void _ended(String message) {
+    _stop();
+    if (role >= 0) {
+      saved = false;
+      unawaited(Local.save('room', null));
+      unawaited(Local.save('outbox-$code', []));
+    }
+    go('home');
+    notice(message);
+  }
+
+  Future<void> closeRoom() => protect(() async {
+    final current = generation;
+    _parse(await client.flight.command(code, room['key'], 'close', ''));
+    if (current == generation) _ended('Class ended. Room deleted.');
+  });
 
   void _apply(String raw) {
     final next = _parse(raw);
@@ -239,9 +267,7 @@ class Flight extends ChangeNotifier {
       if (queue.isNotEmpty) await flush();
     } on FormatException catch (e) {
       if (generation == current) {
-        _stop();
-        notice(e.message);
-        go('home');
+        _ended(e.message);
       }
     } catch (_) {
       if (current == generation) {
@@ -254,10 +280,12 @@ class Flight extends ChangeNotifier {
   }
 
   Future<void> send(String action, Object payload) => protect(() async {
-    final raw = await client.flight
-        .command(code, room['key'], action, payload.toString())
-        .timeout(const Duration(seconds: 12));
-    _apply(raw);
+    final current = generation;
+    final raw = await dispatch(
+      action,
+      payload,
+    ).timeout(const Duration(seconds: 12));
+    if (current == generation) _apply(raw);
   });
   bool flushing = false;
   Future<void> flush() async {
@@ -268,9 +296,10 @@ class Flight extends ChangeNotifier {
       while (queue.isNotEmpty && current == generation) {
         final packet = queue.first;
         try {
-          final result = await client.flight
-              .command(code, room['key'], 'report', packet)
-              .timeout(const Duration(seconds: 5));
+          final result = await dispatch(
+            'report',
+            packet,
+          ).timeout(const Duration(seconds: 5));
           if (current != generation) return;
           _apply(result);
           notice('Team ${Packet.parse(packet, 'R', 7)[2]} · received');

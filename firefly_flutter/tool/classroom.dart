@@ -147,8 +147,34 @@ Future<void> main(List<String> args) async {
       !(v['tasks'] as List).any((t) => t.containsKey('ticket')),
       'Projector has no private tickets',
     );
+    final early = jsonDecode(
+      await ep.command(code, host['key'], 'reveal', '1'),
+    );
+    check(
+      early['error'] != null,
+      'A single team cannot silently finish the class',
+    );
+    await Future.wait([
+      for (final team in teams)
+        if (team['role'] != 1 && team['role'] != 2 && team['role'] != 4)
+          cmd(team, 'vote', '1'),
+    ]);
+    await cmd(host, 'record', '2.1');
+    final last = await cmd(host, 'record', '4.1');
+    check(
+      Participation(last).ready &&
+          last['lit'].length == 10 &&
+          (last['votes'] as Json).isEmpty,
+      'Ten private stars including two teacher-recorded predictions',
+    );
     final revealed = await cmd(host, 'reveal', '1');
     check(revealed['planet'] == 1, 'Teacher revealed Venus');
+    final exit = await cmd(t, 'exit', '2');
+    check(exit['exitCorrect'] == 1, 'Exit question counted');
+    check(
+      (await cmd(host, 'close'))['closed'] == true,
+      'Teacher closed the classroom',
+    );
   } finally {
     client.close();
   }

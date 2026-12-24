@@ -2,7 +2,9 @@
 
 ## One-minute test
 
-Click **Try the director** on the home screen. Choose **Quiz me on moons**, review the plan, and start the challenge. Answer incorrectly to see a hint, then revise your answer. The director tracks the recovery. You can still open both instruments and finish the mission.
+Open [both screens](https://firefly-lab.serverpod.space/?demo=1), release the pendulum and return the timer. Use **Team 2 lost its phone** to see a built-in plan. Review the recipient and preserved observation. Approve the handoff and compare the three frames. Tap a planet to vote. A contradictory vote activates a question. Correct the prediction and choose a class answer on the teacher side.
+
+In a hosted room, **Ask director** supports typed instructions and optional voice. An independent built-in monitor flags delayed work after a minute if an accepted report exists and the task is still needed. It cannot tell a broken device from a slow response. Confirm with the group, approve a handoff or wait another 90 seconds. Disputed trials get a repeat proposal. Actions are checked against the current room revision.
 
 ## Try a real disruption
 

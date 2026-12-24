@@ -322,7 +322,15 @@ class Coach {
               : score(a).compareTo(score(b)),
         );
         final owner = available.first;
-        load[owner] = load[owner]! + 1;
+        final jobs = load[owner]!;
+        final status = joined.contains(owner)
+            ? 'joined'
+            : 'needs an offline QR';
+        final fit = owner.isOdd == (task['kind'] == 'gravity')
+            ? ' · same instrument'
+            : '';
+        steps.add('Team $owner · $status · $jobs open before transfer$fit');
+        load[owner] = jobs + 1;
         moves.add({'id': task['id'], 'owner': owner});
         steps.add('${lab(task)}   ·   Team ${task['owner']} → $owner');
       }
@@ -389,10 +397,45 @@ class Coach {
     return result;
   }
 
+  /// A delay is a reason to check in, never proof that a device failed.
+  /// Only propose a transfer for evidence still needed by the whole room.
+  Json? intervention(Json data, int now) {
+    if (solo || data['claim'] != null || evidence.ready) return null;
+    if (disputed.isNotEmpty) {
+      return {
+        ...plan('retry', [], 'auto'),
+        'observation': diagnosis,
+      };
+    }
+    if (evidence.accepted.isEmpty || (data['quietUntil'] ?? 0) > now) {
+      return null;
+    }
+    final candidates = pending.where((t) {
+      final needed = t['kind'] == 'gravity'
+          ? evidence.seconds == null
+          : evidence.moon == null;
+      return needed &&
+          !away.contains(t['owner']) &&
+          now - (t['since'] ?? now) >= 60000;
+    }).toList();
+    if (candidates.isEmpty || size - away.length < 2) return null;
+    candidates.sort((a, b) => (a['since'] as int).compareTo(b['since']));
+    final t = candidates.first;
+    final owner = t['owner'] as int;
+    final idle = (now - (t['since'] as int)) ~/ 1000;
+    return {
+      ...plan('recover', [owner], 'auto'),
+      'observation':
+          '${lab(t)} has no report after ${idle}s. Check with Team $owner before moving their unfinished work.',
+      'team': owner,
+    };
+  }
+
   static void rotate(Json t, int owner) {
     t.addAll({
       'owner': owner,
       'attempt': t['attempt'] + 1,
+      'since': DateTime.now().millisecondsSinceEpoch,
       'nonce': token(9),
       'status': 'waiting',
     });
@@ -421,7 +464,9 @@ class Coach {
       };
     }
     if (intent == 'priority') data['prioritize'] = true;
-    data['history'].add('Director · ${p['title']}');
+    data['history'].add(
+      '${p['intent'] == 'checkpoint' ? 'Director' : 'Teacher approved'} · ${p['title']}',
+    );
     for (final String s in p['steps']) {
       data['history'].add(s);
     }
@@ -429,6 +474,8 @@ class Coach {
     if (runs.length >= 12) runs.removeAt(0);
     runs.add({
       'name': p['title'],
+      if (intent == 'recover')
+        'reason': (p['steps'] as List).take(2).join('  •  '),
       'intent': intent,
       'tasks': [
         for (final m in p['moves']) m['id'],
@@ -467,9 +514,13 @@ class Coach {
     final p = plan('checkpoint', [], 'auto');
     p['area'] = area;
     p['title'] = area == 'clockCheck' ? 'Timing conflict' : 'Survey conflict';
-    p['steps'] = [questions[area]![0]];
+    final question = area == 'clockCheck' && evidence.seconds == 8
+        ? 'Can a 5-second world match our 8-second reading with this same pendulum?'
+        : questions[area]![0];
+    p['steps'] = [question];
     apply(data, p);
     data['check']['auto'] = true;
+    data['check']['question'] = question;
   }
 
   static const questions = <String, List<String>>{
@@ -539,7 +590,7 @@ class Coach {
     final q = questions[c['area']]!;
     return {
       'id': c['id'],
-      'question': q[0],
+      'question': c['question'] ?? q[0],
       'auto': c['auto'] == true,
       'resolved': c['resolved'] == true,
       'options': q.sublist(1, 3),
@@ -572,7 +623,11 @@ class Coach {
           : open.any((t) => t['status'] == 'review')
           ? 'Retry needed · capture failed'
           : 'Tracking ${open.length} of ${ids.length} assignments';
-      out.add({'name': run['name'], 'status': text});
+      out.add({
+        'name': run['name'],
+        'status': text,
+        if (run['reason'] != null) 'reason': run['reason'],
+      });
     }
     return out;
   }

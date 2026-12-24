@@ -3,7 +3,8 @@ part of 'main.dart';
 class Landfall extends StatefulWidget {
   final World world;
   final VoidCallback done;
-  const Landfall(this.world, this.done, {super.key});
+  final Participation? round;
+  const Landfall(this.world, this.done, {super.key, this.round});
   @override
   State<Landfall> createState() => _LandfallState();
 }
@@ -71,6 +72,13 @@ class _LandfallState extends State<Landfall>
                         child: Opacity(opacity: v, child: globe),
                       ),
                     ),
+                    if (widget.round != null)
+                      IgnorePointer(
+                        child: CustomPaint(
+                          size: window,
+                          painter: _StarPath(widget.round!, v, true),
+                        ),
+                      ),
                     Align(
                       alignment: const Alignment(0, .73),
                       child: Opacity(

@@ -2,4 +2,5 @@ flight:
   - launch:
   - join:
   - command:
+  - relay:
   - watch:

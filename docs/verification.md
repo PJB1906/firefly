@@ -1,5 +1,33 @@
 # Firefly verification
 
+## Version 1.2.0 · Final Constellation
+
+The classroom simulation passed all 18 checks both locally and on Serverpod Cloud. It tests ten software teams, private team choices, two teacher-recorded predictions, a blocked premature reveal, the exit check and immediate deletion. The [pilot protocol](pilot.md) is for a future teacher-led session. No results from actual pupils are claimed.
+
+### Live tests
+
+- A physical Android device running build 5 joined a Chrome teacher room. After a five-second timer reading, the built-in director flagged the missing sector after 61 seconds of assignment age. The teacher approved the handoff. The phone received the survey, found motion, voted for Mars, answered a timing question and changed the vote to Earth. The teacher recorded the other group’s vote, the class lit both stars and revealed Earth. The phone correctly picked Venus on the exit question. The teacher saw one correct team reply and ended the room. Both screens returned home.
+- In another room, the same phone scanned an assignment from the laptop with Wi-Fi and cellular data disabled. A stationary trace produced an offline result QR. The laptop camera accepted the code. Both network settings were restored. This tested a connected teacher and an offline learner.
+- The fictional Hindi sample from the earlier film went through Gnani. Some direct speech tests transcribed the team number as 32. Out-of-range recovery was refused. In Chrome, the simulated microphone produced a Team 2 transcript. The reviewed Hindi command went through free OpenRouter, workload inspection, approval and reassignment. Check the displayed team before applying any plan. No learner speech was used.
+- The one-browser demo ran with the live backend. The [uncut recording](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) shows two independent Chrome sessions in real time, aligned side by side. It covers the instruments, a teacher-reported failure using the built-in planner, a vote conflict, revision, reveal and exit check. The room was deleted.
+
+### Synchronization
+
+Run `dart run firefly_flutter/tool/speed.dart --cloud` to create a disposable live room. Omit the flag for localhost. The script waits for the command relay and measures a vote from send until the matching revision reaches a separate client’s host stream. One local run measured a 47 ms median. The deployed run measured a 446.5 ms median, a range of 439–594 ms and 20 of 20 below one second. The older release with HTTP writes and periodic refresh measured 3 of 12 below a second, with a 1,267.5 ms median. These are separate network runs, not controlled laboratory benchmarks.
+
+A different check measured the interval from a click to new accessible text on another screen in two clean Chrome contexts on one laptop. These approximate visible timing, including automation overhead. Initial joining uses HTTP. Under simultaneous video capture, four of six changes took under a second. The reveal took 1,066 ms.
+
+| Browser action without recording | Time to other view |
+| --- | ---: |
+| Join | 1,885 ms |
+| Timer report | 761 ms |
+| Approved handoff | 651 ms |
+| Survey report | 895 ms |
+| Team vote | 856 ms |
+| Reveal | 875 ms |
+
+Cloud placement, network latency, device performance and traffic can change the result. No guarantee of a one-second update across a full physical classroom is implied.
+
 ## Version 1.1
 
 Seventeen automated tests passed, including the seven original regression cases. New coverage includes free-model tool routing and Gnani request formatting with simulated HTTP responses, stale approvals, recovery across several teams, restricted roles, hint and correction tracking, automatic vote checks, spoken numbers in English and Hindi, and follow-up after a bad capture. The tests include a vote that fixes only one clue, distinct feedback for a moving or stationary light and a teacher question that takes precedence. A model proposal test protects explicitly requested topics and rejects incomplete device lists. Static analysis found no issues.

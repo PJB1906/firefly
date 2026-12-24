@@ -160,20 +160,66 @@ class _BoardState extends State<Board> {
     );
   }
 
+  Future<void> reveal() async {
+    final round = Participation(room);
+    final rev = room['rev'];
+    final missing = !app.solo && !round.ready;
+    if (missing) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: title('Reveal before everyone votes?', size: 23),
+          content: Text(
+            'Still waiting for teams ${round.missing.join(', ')}. You can record their predictions or continue without them.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Keep collecting'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Reveal early'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await app.send('reveal', missing ? '$guess|$rev' : guess!);
+  }
+
   Widget decision(Evidence e) {
+    final round = Participation(room);
     final vote = room['votes']['${app.role}'];
     return KeyedSubtree(
       key: _prediction,
       child: box(
         stack([
-          tag('Your prediction', color: gold),
+          if (!app.solo) ...[
+            FinalConstellation(round),
+            if (app.role == 0 &&
+                (round.lit.length < round.size ||
+                    (room['offlineVotes'] as List? ?? []).isNotEmpty))
+              TextButton.icon(
+                icon: const Icon(Icons.edit_note),
+                onPressed: () => recordPrediction(context, app),
+                label: const Text('Record offline vote'),
+              ),
+            const Divider(color: line),
+            small,
+          ],
+          tag(
+            app.role == 0 && !app.solo ? 'Class prediction' : 'Your prediction',
+            color: gold,
+          ),
           small,
           title('Where did we land?', size: 27),
           small,
           copy(
             app.role == 0
                 ? 'Choose a planet to lock your claim.'
-                : 'Cast your team vote before the teacher reveals the planet.',
+                : 'Vote privately to light your star. Discuss the clues and change your mind anytime before reveal.',
           ),
           PlanetRow(
             choice: guess ?? vote,
@@ -182,8 +228,10 @@ class _BoardState extends State<Board> {
           ),
           if (app.role == 0)
             action(
-              'Reveal planet',
-              guess == null ? null : () => app.send('reveal', guess!),
+              !app.solo && !round.ready
+                  ? 'Review early reveal'
+                  : 'Reveal planet',
+              guess == null ? null : reveal,
               icon: Icons.auto_awesome_rounded,
               wide: true,
             )
@@ -271,10 +319,6 @@ class _BoardState extends State<Board> {
     final feedback = e.ready
         ? 'Evidence complete'
         : '${e.possible.length} possible worlds';
-    final counts = List.filled(4, 0);
-    for (final n in room['votes'].values) {
-      counts[n]++;
-    }
     return Scene(
       app,
       stack([
@@ -311,6 +355,7 @@ class _BoardState extends State<Board> {
           if (!app.solo && host) ...[
             action('Scan result', receive, icon: Icons.qr_code_scanner),
             action('Project', project, secondary: true, icon: Icons.cast),
+            endButton(context, app),
           ],
         ]),
         if (!app.solo) ...[
@@ -324,6 +369,14 @@ class _BoardState extends State<Board> {
           copy(
             'Unavailable teams · ${(room['away'] as List).join(', ')}',
             color: gold,
+          ),
+        ],
+        if (host && room['intervention'] != null) ...[
+          gap,
+          QuestionAnchor(
+            key: ValueKey('watch-${room['rev']}'),
+            active: true,
+            child: Intervention(app, room['intervention']),
           ),
         ],
         if (room['check'] case final Json check) ...[
@@ -359,6 +412,11 @@ class _BoardState extends State<Board> {
                 ice,
               ),
               copy(room['tracking'][0]['status'], color: mint),
+              if (room['tracking'][0]['reason'] != null)
+                copy(
+                  'Teacher approved · ${room['tracking'][0]['reason']}',
+                  size: 13,
+                ),
             ]),
             pad: 14,
             border: const Color(0x5561dbda),
@@ -377,7 +435,16 @@ class _BoardState extends State<Board> {
                 ),
                 small,
                 title(feedback, size: 29),
-                Constellation(app.tasks),
+                if (!e.ready || app.solo)
+                  Constellation(app.tasks)
+                else ...[
+                  small,
+                  if (spectator)
+                    FinalConstellation(Participation(room))
+                  else
+                    chip(Icons.science_outlined, 'Evidence sufficient', mint),
+                  gap,
+                ],
                 actions([
                   chip(Icons.av_timer, e.clockLabel, ice),
                   chip(Icons.radar, e.orbitLabel, lilac),
@@ -388,18 +455,18 @@ class _BoardState extends State<Board> {
                   const PlanetRow(),
                 ] else
                   PlanetRow(evidence: e),
-                if (!app.solo) ...[
+                if (e.ready && !app.solo) ...[
                   const Divider(color: line),
                   small,
-                  copy('Team votes · ${room['votes'].length}', size: 13),
-                  actions([
-                    for (final w in worlds)
-                      copy(
-                        '${w.label} ${counts[w.index]}',
-                        size: 13,
-                        color: paper,
-                      ),
-                  ]),
+                  copy(
+                    'Team votes · ${Participation(room).lit.length}',
+                    size: 14,
+                  ),
+                  if (room['check']?['resolved'] == false)
+                    copy(
+                      'Compare your prediction with the director’s question.',
+                      color: gold,
+                    ),
                 ],
               ]),
             ),
@@ -486,15 +553,13 @@ class _DiscoveryState extends State<Discovery> {
     final other = worlds.firstWhere(
       (p) => p.reading == w.reading && p.hasMoon != w.hasMoon,
     );
-    final correct = (room['answers'] as Json).values
-        .where((n) => n == other.index)
-        .length;
+    final correct = room['exitCorrect'] ?? 0;
     final colour = worldColors[w.index];
     final size = math.min(MediaQuery.sizeOf(context).width * .75, 440.0);
     if (!skipped && !MediaQuery.disableAnimationsOf(context)) {
       return Landfall(w, () {
         if (mounted) setState(() => skipped = true);
-      });
+      }, round: app.solo ? null : Participation(room));
     }
     return Scene(
       app,
@@ -521,6 +586,12 @@ class _DiscoveryState extends State<Discovery> {
         ], align: CrossAxisAlignment.center),
         box(
           stack([
+            if (!app.solo) ...[
+              FinalConstellation(Participation(room), compact: true),
+              if (room['early'] == true)
+                copy('Teacher chose to reveal early.', color: gold),
+              gap,
+            ],
             tag('Mission debrief', color: colour),
             gap,
             title('How we know', size: 29),
@@ -570,8 +641,12 @@ class _DiscoveryState extends State<Discovery> {
             if (!app.solo && app.role <= 0) ...[
               small,
               copy(
-                'Exit answers · $correct correct of ${room['answers'].length} received',
+                'Exit answers · $correct correct out of ${room['exitCount']} team replies',
               ),
+              if (app.role == 0 && room['firstSeconds'] != null)
+                copy(
+                  'First reading after ${room['firstSeconds']} s · ${app.tasks.where((t) => t['status'] == 'accepted').length} accepted reports · ${room['offlineVotes'].length} offline votes',
+                ),
               if (app.role == 0)
                 TextButton.icon(
                   onPressed: () => displayCode(
@@ -586,6 +661,7 @@ class _DiscoveryState extends State<Discovery> {
             ],
             gap,
             actions([
+              if (!app.solo && app.role == 0) endButton(context, app),
               if (app.solo)
                 action('Play again', () => app.launch(), icon: Icons.replay),
               action(

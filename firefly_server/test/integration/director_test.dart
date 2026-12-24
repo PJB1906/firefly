@@ -9,6 +9,38 @@ import 'package:test/test.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
+  test(
+    'Delayed work prompts a reversible suggestion and rechecks new evidence',
+    () {
+      final tasks = assign(2, 10);
+      final data = <String, dynamic>{
+        'tasks': tasks,
+        'votes': <String, dynamic>{},
+        'solo': false,
+        'goal': 'Learn',
+        'keys': <String, dynamic>{'1': 'test'},
+        'history': <String>[],
+      };
+      for (final t in tasks) {
+        t['since'] = 1000;
+      }
+      expect(Coach(data).intervention(data, 65000), isNull);
+      tasks.first.addAll({'status': 'accepted', 'reading': 5});
+      expect(Coach(data).intervention(data, 60000), isNull);
+      final plan = Coach(data).intervention(data, 61000)!;
+      expect(plan['team'], 2);
+      expect(tasks.last['owner'], 2);
+      data['quietUntil'] = 150000;
+      expect(Coach(data).intervention(data, 62000), isNull);
+      Coach(data).apply(data, plan);
+      expect(tasks.last['owner'], 1);
+      expect(tasks.first['status'], 'accepted');
+      tasks.last.addAll({'status': 'accepted', 'reading': 0});
+      expect(Coach(data).intervention(data, 200000), isNull);
+      expect(Coach(data).log(data).first['status'], contains('Verified'));
+    },
+  );
+
   test('Hindi and English team ordinals require a team noun', () {
     expect(
       Coach.numbers('A second phone died during the first trial'),

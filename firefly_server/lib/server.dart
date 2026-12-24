@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
 import 'src/generated/serverpod.dart';
+import 'src/generated/protocol.dart' show Mission;
 import 'src/web/routes/app_config_route.dart';
 
 /// The starting point of the Serverpod server.
@@ -79,4 +81,33 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+  var cleaning = false;
+  Future<void> sweep() async {
+    if (cleaning) return;
+    cleaning = true;
+    try {
+      final session = await pod.createSession();
+      try {
+        await Mission.db.deleteWhere(
+          session,
+          where: (m) => m.expires < DateTime.now().toUtc(),
+        );
+      } finally {
+        await session.close();
+      }
+    } catch (_) {
+      stderr.writeln('Expired room cleanup deferred.');
+    } finally {
+      cleaning = false;
+    }
+  }
+
+  unawaited(sweep());
+  final timer = Timer.periodic(
+    const Duration(minutes: 15),
+    (_) => unawaited(sweep()),
+  );
+  pod.experimental.shutdownTasks.addTask('expired-firefly-rooms', () async {
+    timer.cancel();
+  });
 }

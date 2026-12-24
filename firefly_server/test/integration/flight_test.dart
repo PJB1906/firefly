@@ -47,17 +47,53 @@ void main() {
         r = await cmd(r, 'report', answer(r['tasks'][1]));
         expect(Evidence(r['tasks']).possible, [w]);
         expect(r['advice']['action'], 'claim');
-        r = await cmd(
+        await cmd(
           r,
-          'vote',
-          '${worlds.firstWhere((p) => p.reading != w.reading && p.hasMoon == w.hasMoon).index}',
+          'record',
+          '1.${worlds.firstWhere((p) => p.reading != w.reading && p.hasMoon == w.hasMoon).index}',
         );
+        r = await cmd(r, 'record', '2.${w.index}');
         expect(r['advice']['prompt'], contains('clock'));
         r = await cmd(r, 'reveal', '1');
         expect(r['planet'], w.index);
         expect((await cmd(r, 'exit', '3'))['answers']['0'], 3);
       });
     }
+    test(
+      'Predictions stay private and a stale early reveal cannot skip a team',
+      () async {
+        var h = await launch(10, 2);
+        final t = jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        expect((await cmd(t, 'vote', '0'))['error'], isNotNull);
+        expect((await cmd(t, 'close'))['error'], isNotNull);
+        final moon = (h['tasks'] as List).firstWhere(
+          (t) =>
+              t['kind'] == 'orbit' && Packet.decode(t['ticket'])['signal'] == 1,
+        );
+        await cmd(h, 'report', answer(h['tasks'][0]));
+        h = await cmd(h, 'report', answer(moon));
+        expect((await cmd(h, 'reveal', '2'))['error'], contains('predictions'));
+        final v = await cmd(t, 'vote', '2');
+        expect(v['votes']['1'], 2);
+        expect(
+          (await cmd(h, 'reveal', '2|${h['rev']}'))['error'],
+          contains('changed'),
+        );
+        expect((await cmd(h, 'record', '1.1'))['error'], isNotNull);
+        expect((await cmd(t, 'record', '2.0'))['error'], isNotNull);
+        for (int i = 2; i <= 10; i++) {
+          h = await cmd(h, 'record', '$i.2');
+        }
+        expect(h['lit'], hasLength(10));
+        expect(h['votes'], isEmpty);
+        final viewer = await cmd({...h, 'key': h['viewer']}, 'snapshot');
+        expect(viewer['votes'], isEmpty);
+        expect(viewer['lit'], hasLength(10));
+        expect((await cmd(h, 'reveal', '2'))['planet'], 2);
+        expect((await cmd(h, 'close'))['closed'], true);
+        expect((await cmd(t, 'snapshot'))['error'], isNotNull);
+      },
+    );
     test('Capabilities, bad reports, and old tickets', () async {
       final h = await launch(6, 0);
       final key = token();
@@ -106,7 +142,8 @@ void main() {
         expect((await cmd(r, 'report', old))['error'], isNotNull);
         r = await cmd(r, 'report', answer(r['tasks'][9]));
         expect(Evidence(r['tasks']).moon, false);
-        expect((await cmd(r, 'reveal', '0'))['planet'], 0);
+        expect((await cmd(r, 'reveal', '0'))['error'], contains('predictions'));
+        expect((await cmd(r, 'reveal', '0|${r['rev']}'))['planet'], 0);
       },
     );
   });

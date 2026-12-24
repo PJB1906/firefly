@@ -16,12 +16,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'client.dart';
+import 'link.dart';
 
 part 'controller.dart';
 part 'design.dart';
 part 'lobby.dart';
 part 'lab.dart';
 part 'board.dart';
+part 'stars.dart';
+part 'showcase.dart';
 part 'art.dart';
 part 'transfer.dart';
 part 'landfall.dart';
@@ -79,6 +82,7 @@ class Firefly extends ConsumerWidget {
       home: Builder(
         builder: (ctx) {
           Widget screen = switch (app.page) {
+            'showcase' => Showcase(app),
             'host' => Setup(app),
             'join' => Join(app),
             'offline' => Transfer(app),

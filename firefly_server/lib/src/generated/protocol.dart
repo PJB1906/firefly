@@ -14,7 +14,9 @@
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'mission.dart' as _i7jvylvf;
+import 'room_pulse.dart' as _i4278a5m;
 export 'mission.dart';
+export 'room_pulse.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -30,10 +32,15 @@ class Protocol extends _is.DatabaseSerializationManager
         this,
         types: const [
           _is.getType<_i7jvylvf.Mission>,
+          _is.getType<_i4278a5m.RoomPulse>,
           _is.getType<_i7jvylvf.Mission?>,
+          _is.getType<_i4278a5m.RoomPulse?>,
         ],
         modules: const [_isp.Protocol.new],
-        classNames: const ['Mission'],
+        classNames: const [
+          'Mission',
+          'RoomPulse',
+        ],
       );
 
   static List<_isp.TableDefinition> get targetTableDefinitions => [
@@ -158,8 +165,14 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i7jvylvf.Mission) {
       return _i7jvylvf.Mission.fromJson(data) as T;
     }
+    if (t == _i4278a5m.RoomPulse) {
+      return _i4278a5m.RoomPulse.fromJson(data) as T;
+    }
     if (t == _is.getType<_i7jvylvf.Mission?>()) {
       return (data != null ? _i7jvylvf.Mission.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i4278a5m.RoomPulse?>()) {
+      return (data != null ? _i4278a5m.RoomPulse.fromJson(data) : null) as T;
     }
     final modules = deserializationMetadata.modulesForDeserialization(
       t,
@@ -177,6 +190,7 @@ class Protocol extends _is.DatabaseSerializationManager
   static String? getClassNameForType(Type type) {
     return switch (type) {
       _i7jvylvf.Mission => 'Mission',
+      _i4278a5m.RoomPulse => 'RoomPulse',
       _ => null,
     };
   }
@@ -193,6 +207,8 @@ class Protocol extends _is.DatabaseSerializationManager
     switch (data) {
       case _i7jvylvf.Mission():
         return 'Mission';
+      case _i4278a5m.RoomPulse():
+        return 'RoomPulse';
     }
     className = _isp.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -209,6 +225,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Mission') {
       return deserialize<_i7jvylvf.Mission>(data['data']);
+    }
+    if (dataClassName == 'RoomPulse') {
+      return deserialize<_i4278a5m.RoomPulse>(data['data']);
     }
     if (dataClassName.startsWith('serverpod.')) {
       return _isp.Protocol().deserializeByClassName({

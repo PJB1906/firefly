@@ -143,6 +143,39 @@ class Endpoints extends _is.EndpointDispatch {
                     params['payload'],
                   ),
         ),
+        'relay': _is.MethodStreamConnector(
+          name: 'relay',
+          params: {
+            'code': _is.ParameterDescription(
+              name: 'code',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'key': _is.ParameterDescription(
+              name: 'key',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          streamParams: {
+            'frames': _is.StreamParameterDescription<String>(
+              name: 'frames',
+              nullable: false,
+            ),
+          },
+          returnType: _is.MethodStreamReturnType.streamType,
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+                Map<String, Stream> streamParams,
+              ) => (endpoints['flight'] as _ihaey6f9.FlightEndpoint).relay(
+                session,
+                params['code'],
+                params['key'],
+                streamParams['frames']!.cast<String>(),
+              ),
+        ),
         'watch': _is.MethodStreamConnector(
           name: 'watch',
           params: {
