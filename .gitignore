@@ -30,3 +30,6 @@ firefly_server/Dockerfile
 *.apk
 *.aab
 .env*
+
+# Local agent instructions
+/[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
