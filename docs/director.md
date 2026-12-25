@@ -1,8 +1,14 @@
 # Flight Director · Field guide
 
+## Version 6.0 · While the teacher is away
+
+The ten-team challenge starts with monitoring on. Every five seconds the running Serverpod instance scans active opted-in rooms. A joined device silent for more than 18 seconds can trigger a backup. The server locks the room, rechecks the signal and records the proposal in PostgreSQL. A returning device can withdraw an unapproved route. A restart resumes observation from the stored room while it remains valid. If the server is suspended, checks wait for it to resume.
+
+The monitor uses the built-in planner. It spends no model credits. It cannot approve its own handoff, prove that a student is absent or guarantee a QR delivery. The teacher can decline, protect a helper, change the time available or request a model review. In the arena, a team can only simulate its own failure. The host can fill unjoined slots with synthetic results. Use real reports in a real class.
+
 [Hosted Claude routing, spending controls and comparison with free OpenRouter](claude.md)
 
-## Flight Director 5.0
+## Flight Director 6.0
 
 Open **Teaching plan** in the teacher room. A Serverpod decision loop re-evaluates the class after changes. It ranks interventions, records changes of focus and sends each team its own next question. A disputed reading takes priority over moving a lab. A vote incompatible with the timer calls for a timing check. A different mismatch calls for another look at the sky. A team that struggles with the changed clue gets a hint, then help from a group that has solved a comparison or the teacher. The policy reads evidence, roles, attempts and deadlines without seeing the answer key. Its journal records reasons and counts.
 

@@ -10,6 +10,72 @@ import 'director/learning.dart';
 import 'package:firefly_core/fieldwork.dart';
 import 'director/providers.dart';
 
+// A restart recovers active monitors from PostgreSQL. Recheck under the
+// room lock so parallel workers cannot publish duplicate interventions.
+Future<void> patrolRooms(Session session) async {
+  final endpoint = FlightEndpoint();
+  final rows = await Mission.db.find(
+    session,
+    where: (m) =>
+        (m.expires > DateTime.now().toUtc()) & m.state.like('%"pilot":true%'),
+  );
+  for (final row in rows) {
+    final snapshot = jsonDecode(row.state) as Json;
+    if (snapshot['claim'] != null ||
+        snapshot['pilot'] != true ||
+        snapshot['watchKey'] == _watchKey(snapshot)) {
+      continue;
+    }
+    await endpoint._change(session, row.code, row.host, (room, d) {
+      if (d['pilot'] == true &&
+          d['claim'] == null &&
+          d['watchKey'] != _watchKey(d)) {
+        _direct(d);
+        d['_event'] = 'Cloud watch · ${d['watch']}';
+      }
+      return null;
+    }, 'patrol');
+  }
+}
+
+String _watchKey(Json d) {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final deadline = d['deadline'] as int? ?? 0;
+  return '${Coach(d).signalKey}/${deadline == 0
+      ? 0
+      : deadline <= now
+      ? 3
+      : deadline - now <= 60000
+      ? 2
+      : 1}';
+}
+
+void _direct(Json d) {
+  final c = Coach(d);
+  final down = {...c.flags, ...c.quiet}.difference(c.away);
+  final ids = down.where((i) => c.pending.any((t) => t['owner'] == i)).toList()
+    ..sort();
+  final previous = d['watch'] as String? ?? '';
+  d['watchKey'] = _watchKey(d);
+  d.remove('watchMoves');
+  if (ids.isNotEmpty) {
+    try {
+      final p = c.plan('recover', ids, 'auto');
+      d['watchMoves'] = p['moves'];
+      d['watch'] =
+          'Proposed · ${(p['moves'] as List).map((m) => "Lab ${m['id']} → T${m['owner']}").join('  ')}';
+    } on FormatException {
+      d['watch'] = 'No safe route. Check access.';
+    }
+  } else {
+    final jobs = TeachingLoop(d, Learning(d).instructions(0)).evaluate();
+    final step = jobs['steps'].first;
+    d['watch'] = previous.startsWith('Proposed') && c.away.isEmpty
+        ? 'Backup withdrawn · signal or task changed'
+        : '${step['team'] == 0 ? "Class" : "T${step['team']}"} · ${step['prompt']}';
+  }
+}
+
 class FlightEndpoint extends Endpoint {
   void _scenarios(Json proposal, Json policy) {
     if (proposal['intent'] == 'recover' &&
@@ -105,6 +171,7 @@ class FlightEndpoint extends Endpoint {
         : 0;
     final data = <String, dynamic>{
       'solo': solo,
+      if (goal == 'Judge Blackout' && teams == 10) 'pilot': true,
       if (goal == 'The Last Drop')
         'water': <String, dynamic>{
           'samples': <String, dynamic>{},
@@ -125,6 +192,9 @@ class FlightEndpoint extends Endpoint {
       'answers': <String, dynamic>{},
       'votes': <String, dynamic>{},
     };
+    // Persist the first observation with the room so the first teacher
+    // command never races a redundant background revision.
+    if (data['pilot'] == true) _direct(data);
     final room = await Mission.db.insertRow(
       session,
       Mission(
@@ -572,6 +642,111 @@ class FlightEndpoint extends Endpoint {
         Coach.respond(data, role, payload);
         return null;
       }
+      if (action == 'publishCase') {
+        if (role != 0 ||
+            data['case'] != null ||
+            data['solo'] == true ||
+            data['water'] != null ||
+            payload.length > 1400) {
+          return 'One teacher investigation per room.';
+        }
+        final fields = jsonDecode(payload);
+        if (fields is! List ||
+            fields.length != 4 ||
+            fields.any(
+              (v) => v is! String || v.trim().isEmpty || v.length > 180,
+            ) ||
+            fields[1].trim() == fields[2].trim()) {
+          return 'Enter a question, two distinct choices and an evidence hint.';
+        }
+        final right = Random.secure().nextInt(2);
+        data['case'] = {
+          'id': token(8),
+          'question': fields[0],
+          'choices': right == 0
+              ? [fields[1], fields[2]]
+              : [fields[2], fields[1]],
+          'hint': fields[3],
+          'answer': right,
+          'responses': <String, dynamic>{},
+        };
+        data['_event'] = 'Teacher investigation published';
+        return null;
+      }
+      if (action == 'caseVote') {
+        final task = data['case'] as Json?;
+        final parts = payload.split('.');
+        if (role < 1 ||
+            task == null ||
+            parts.length != 3 ||
+            parts.first != task['id'] ||
+            !['0', '1'].contains(parts.last)) {
+          return 'Choose a current investigation.';
+        }
+        final responses = task['responses'] as Json;
+        final old = responses['$role'] as Json?;
+        final tries = old?['tries'] ?? 0;
+        if (parts[1] != '$tries' || old?['ok'] == true || tries >= 2) {
+          return 'Response already recorded.';
+        }
+        final ok = int.parse(parts.last) == task['answer'];
+        responses['$role'] = {'ok': ok, 'tries': tries + 1};
+        data['_event'] =
+            'Team $role · ${ok
+                ? "investigation verified"
+                : tries == 0
+                ? "hint delivered"
+                : "teacher review requested"}';
+        return null;
+      }
+      if (action == 'challengeSignal') {
+        if (role <= 0 ||
+            data['goal'] != 'Judge Blackout' ||
+            data['teams'] != 10 ||
+            payload != room.revision.toString() ||
+            (data['away'] as List? ?? []).contains(role)) {
+          return 'Only active challenge teams can change their own signal.';
+        }
+        final flags = Set<int>.from(data['flags'] ?? []);
+        final restored = flags.remove(role);
+        if (!restored) flags.add(role);
+        data['flags'] = flags.toList()..sort();
+        data['_event'] =
+            'Team $role · simulated ${restored ? "return" : "outage"}';
+        return null;
+      }
+      if (action == 'simulate') {
+        if (role != 0 ||
+            data['goal'] != 'Judge Blackout' ||
+            data['teams'] != 10 ||
+            payload != room.revision.toString()) {
+          return 'Refresh the challenge.';
+        }
+        final c = Coach(data);
+        var count = 0;
+        for (final t in tasks) {
+          if (t['status'] != 'waiting' ||
+              c.joined.contains(t['owner']) ||
+              c.flags.contains(t['owner']) ||
+              c.away.contains(t['owner'])) {
+            continue;
+          }
+          t.addAll({
+            'status': 'accepted',
+            'reading': _signal(room, t),
+            'simulated': true,
+            'verifiedAt': DateTime.now().millisecondsSinceEpoch,
+            'predictions': [0, 0, 0, 0],
+          });
+          count++;
+        }
+        if (count == 0) return 'No eligible simulated reports.';
+        data['firstReport'] ??= DateTime.now().millisecondsSinceEpoch;
+        data['_event'] = 'Simulation · $count reports from unjoined devices';
+        data['history'].add(data['_event']);
+        if (Evidence(tasks).ready) Coach(data).followVotes(data);
+        return null;
+      }
       if (action == 'report') {
         final p = Packet.parse(payload, 'R', 7);
         final id = int.parse(p[1]);
@@ -813,6 +988,10 @@ class FlightEndpoint extends Endpoint {
         'share',
         'explain',
         'sample',
+        'simulate',
+        'publishCase',
+        'caseVote',
+        'challengeSignal',
         'control',
         'role',
         'recheck',
@@ -995,6 +1174,15 @@ class FlightEndpoint extends Endpoint {
             }
             data['conflicts'] = conflicts.toList();
             // A bounded journal records changes of plan, not repeated snapshots.
+            if (data['pilot'] == true &&
+                data['claim'] == null &&
+                op != 'patrol') {
+              _direct(data);
+            } else if (data['pilot'] != true) {
+              data.remove('watch');
+              data.remove('watchKey');
+              data.remove('watchMoves');
+            }
             final policy = TeachingLoop(data, loop.instructions(0)).evaluate();
             final next = policy['steps'].first as Json;
             final journal = (data['decisions'] ??= <dynamic>[]) as List;
@@ -1076,6 +1264,28 @@ class FlightEndpoint extends Endpoint {
     return null;
   }
 
+  Json _projectCase(Json task, int role) {
+    final responses = task['responses'] as Json;
+    final own = responses['$role'];
+    return {
+      'id': task['id'],
+      'question': task['question'],
+      'choices': task['choices'],
+      if (role == 0) ...{
+        'count': responses.length,
+        'verified': responses.values.where((v) => v['ok'] == true).length,
+        'review': [
+          for (final e in responses.entries)
+            if (e.value['tries'] == 2 && e.value['ok'] == false) e.key,
+        ],
+      },
+      if (own != null) ...{
+        'own': own,
+        if (own['ok'] == false) 'hint': task['hint'],
+      },
+    };
+  }
+
   int _signal(Mission room, Json t) => t['kind'] == 'gravity'
       ? worlds[room.target].reading
       : (room.signalSector == t['id'] ? 1 : 0);
@@ -1133,7 +1343,13 @@ class FlightEndpoint extends Endpoint {
           'mine': w['votes']['$role'],
           if (w['done'] == true) 'source': w['source'],
         },
+      if (role >= 0 && data['case'] != null)
+        'case': _projectCase(data['case'], role),
       'lit': Participation(data).lit.toList()..sort(),
+      if (data['goal'] == 'Judge Blackout' && data['teams'] == 10) ...{
+        'arena': true,
+        'myFlag': (data['flags'] as List? ?? []).contains(role),
+      },
       if (role == 0) ...{
         'events': data['events'] ?? [],
         'skipped': data['skipped'] ?? 0,
@@ -1163,6 +1379,11 @@ class FlightEndpoint extends Endpoint {
         },
         'flags': data['flags'] ?? [],
         'pilot': data['pilot'] ?? false,
+        'watch': data['watch'],
+        'watchMoves': data['watchMoves'],
+        'simulatedCount': (data['tasks'] as List)
+            .where((t) => t['simulated'] == true)
+            .length,
         'deadline': data['deadline'] ?? 0,
         'support': data['support'] ?? 0,
         'intervention': coach.intervention(

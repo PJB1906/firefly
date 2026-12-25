@@ -100,6 +100,10 @@ class Flight extends ChangeNotifier {
       go('join');
       return;
     }
+    if (demo == 'arena') {
+      await mission('arena');
+      return;
+    }
     if (demo == 'challenge') {
       await mission('challenge');
       return;
@@ -172,10 +176,10 @@ class Flight extends ChangeNotifier {
   Set<int> quiet = {};
   bool signalUnknown = false;
   Future<void> mission(String mode) => launch(
-    teams: 6,
-    count: 30,
+    teams: mode == 'arena' ? 10 : 6,
+    count: mode == 'arena' ? 50 : 30,
     single: false,
-    goal: mode == 'challenge'
+    goal: mode == 'challenge' || mode == 'arena'
         ? 'Judge Blackout'
         : mode == 'water'
         ? 'The Last Drop'

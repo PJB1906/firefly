@@ -73,6 +73,7 @@ class Impact extends StatelessWidget {
     final d = r['impact'], round = Participation(r);
     final rows = <String, Object>{
       'Teams': round.size,
+      if (r['arena'] == true) 'Simulated reports': r['simulatedCount'] ?? 0,
       'Readings accepted': Evidence(r['tasks']).accepted.length,
       'Reassigned labs': d['affected'],
       'Recovered labs': d['recovered'],

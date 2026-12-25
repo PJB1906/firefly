@@ -1,5 +1,45 @@
 # Firefly verification
 
+## Version 4.0.0 · Flight Director 6.0
+
+The [arena](https://firefly-lab.serverpod.space/?demo=arena) models **50 places on ten shared devices**. The cloud sweep uses three workers and a fresh ten-team room per failure pair. For each of 45 distinct pairs, the host freezes two devices, submits eight synthetic observations, obtains a built-in recovery plan, approves it and verifies all ten results with the two jobs moved off the failed devices. This exercises the room and planner, not 50 physical clients or students. A separate test uses ten concurrent Dart clients and checks that each observes the first accepted reading.
+
+An initial cloud run stopped after nine pairs when the background watch advanced the initial revision. The server now records the initial observation at launch. An integration assertion checks the first patrol leaves the revision unchanged. Stale teacher actions are still refused.
+
+### Build 20 evidence
+
+- A separate cloud run with ten independent clients submitted ten ticket-based readings and five ordered role checks per team. All 50 scripted turns were recorded in 19.99 seconds including joins, reports and the final host snapshot. The host did not batch-fill any readings. These clients use scripted answers.
+- On one physical Android phone the installed APK matched the release hash. In the 50-place room the host flagged Teams 2 and 4 and filled unjoined teams. The board showed eight verified readings and two open, with approval still pending. No device radios or cameras were used for this test.
+- Two Chrome contexts shared a hosted room. One judge withdrew a simulated outage before approval. With two other phones flagged, seven simulated reports appeared and the joined team retained its work. The host approved a plan. With every device flagged, the planner stopped.
+- The unattended probe left a joined client silent for 28 seconds with no host polling. A stored proposal was visible on return. After a heartbeat and eight seconds the backup was withdrawn with zero approvals. The first local run on a stale development process missed the startup timer. The hosted test and the database integration test both passed.
+- The lesson probe rejected a student publishing a prompt, concealed the solution, supplied a hint, rejected a repeated attempt and recorded a correction.
+- Three clean Chrome visits to Judge Mode reached the controls in 5.110, 5.102 and 5.061 seconds. In a separate 4.0 browser test with simulated QR camera feeds, the preloaded offline teacher desk reconciled after reconnecting. Observed join, first report, transfer, vote and reveal delays were 618, 562, 596, 988 and 718 ms. These are samples from one run, not latency guarantees.
+- The 178-second film combines earlier labelled demonstrations with an uninterrupted ten-team recording, a two-browser signal simulation, animated evaluation results and a QR link to the guided game. The Indian English narration, fictional Hindi teacher and soundtrack are reused from the earlier production. Voice and model footage is historical. No fresh paid model or speech quality test is implied.
+
+### Offline planner comparison
+
+[Raw results](arena-400.json) cover every pair and triple of failures on ten devices. Of the survivors one is protected by a deterministic index, odd-numbered devices are online and even-numbered ones need QR. The fixed baseline takes the first available distinct helpers in ascending order. Peak includes each device’s original job.
+
+| Policy | Labs in reach / 1,650 | QR handoffs | Instrument changes | Peak jobs |
+| --- | ---: | ---: | ---: | ---: |
+| No sharing | 1,200 | 0 | 0 | 1 |
+| Fixed rotation | 1,650 | 204 | 259 | 2 |
+| Director default | 1,650 | 19 | 206 | 4 |
+| Online first | 1,650 | 0 | 225 | 4 |
+| Same instrument | 1,650 | 225 | 0 | 4 |
+
+The default saves 185 QR handoffs relative to fixed rotation but can double the busiest helper’s load. Each row aggregates the same 165 scenarios. Reachability assumes QR delivery is possible. It does not measure completion time, learning gains or language-model quality. No paid calls are needed.
+
+From firefly_server run `dart test` and `dart run tool/evaluate_arena.dart`. From firefly_flutter run these in a test environment. Omit --cloud for a local server with PostgreSQL and restart the server after changing its startup timers. The sweep creates and closes 45 rooms.
+
+```sh
+dart run tool/arena.dart --cloud --pairs
+dart run tool/arena.dart --cloud --roles
+dart run tool/arena.dart --cloud --monitor
+dart run tool/arena.dart --cloud --lesson
+dart run tool/resilience.dart --quick --cloud
+```
+
 ## Version 3.0.0 · Flight Director 5.0
 
 **Android build 18 and the public Serverpod app.** The deployed JavaScript matched the local release hash. The install was verified against the release APK on one physical Android device. On that phone, the guided run retained a five-second reading, compared one reachable lab with two, transferred the survey, rejected a deliberately bad observation and accepted a repeat. A moving point identified Earth. Two stars and two verified comparisons unlocked the correct debrief. The device stayed online.

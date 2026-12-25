@@ -1,12 +1,14 @@
-# Firefly 3.0 · No Team Left Behind
+# Firefly 4.0 · No Team Left Behind
 
 **If one phone dies, its group should still have a voice.** Firefly is a shared science lab for classrooms where learners outnumber connected devices. Designed for LightHouse × Serverpod, Track 01 · Here, Together.
 
-[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 168-second film**](https://pjb1906.github.io/firefly/) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v3.0.0/Firefly-Android.apk)
+[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 178-second film**](https://pjb1906.github.io/firefly/) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v4.0.0/Firefly-Android.apk)
 
 [![Firefly, a lander and a mystery planet](docs/mission.png)](https://firefly-lab.serverpod.space/?demo=judge)
 
-**One minute with Flight Director 5.0** · [Open the command centre](https://firefly-lab.serverpod.space/?demo=challenge) and flag two phones. Gold arrows propose a transfer. Protect the first recipient and see the route change. Open **Compare routes & what if?** to test a third failure. Mint arrows show approved assignments. Each replacement still needs a verified reading.
+**[Run the 50-place challenge](https://firefly-lab.serverpod.space/?demo=arena)** · Join from another browser with the room code. Drop your signal on the team screen and restore it before the teacher approves. The server watches even if the teacher closes the tab. **Run unjoined teams** fills empty seats with labelled simulated readings. [See the five planning policies and their trade-offs](docs/verification.md) or [inspect all 825 results](docs/arena-400.json).
+
+**One minute with Flight Director 6.0** · [Open the command centre](https://firefly-lab.serverpod.space/?demo=arena) and flag two phones. Gold arrows propose a transfer. Protect the first recipient and see the route change. Open **Compare routes & what if?** to test a third failure. Mint arrows show approved assignments. Each replacement still needs a verified reading.
 
 [100 scripted scenarios](docs/scenarios-200.json) · [What the agent can do](docs/director.md) · [Reproduce the checks](docs/verification.md)
 

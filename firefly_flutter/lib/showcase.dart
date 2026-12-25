@@ -323,7 +323,7 @@ class _ShowcaseState extends State<Showcase>
         ] else if (proposal != null) ...[
           KeyedSubtree(
             key: approvalKey,
-            child: tag('Flight Director 5.0 · automatic review', color: gold),
+            child: tag('Flight Director 6.0 · automatic review', color: gold),
           ),
           small,
           for (final String line in proposal!['steps'])

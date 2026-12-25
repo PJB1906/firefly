@@ -58,7 +58,7 @@
     document.querySelector('#start h1').textContent='Rescue a classroom';
     document.querySelector('#brief').textContent='Choose a mission now. In guided play, two teams must share one working phone.';
     document.querySelector('#route').hidden=false;
-    document.querySelector('#route').innerHTML='<a href="?demo=1">Start guided challenge</a><a href="?demo=challenge">Free play</a><a href="?demo=live">Two devices</a>';
+    document.querySelector('#route').innerHTML='<a href="?demo=1">Start guided challenge</a><a href="?demo=arena">50 students</a><a href="?demo=challenge">Free play</a><a href="?demo=live">Two devices</a>';
   }
   // Keep the in-flight engine and asset downloads when a visitor picks a route.
   document.querySelector('#route').addEventListener('click',e=>{
@@ -76,6 +76,10 @@
   if(new URLSearchParams(location.search).get('demo')==='blackout'){
     document.querySelector('#start h1').textContent='Mission Blackout';
     document.querySelector('#brief').textContent='Choose two devices to lose. Can you recover the missing experiments in sixty seconds?';
+  }
+  if(mode==='arena'){
+    document.querySelector('#start h1').textContent='50 students. Ten phones.';
+    document.querySelector('#brief').textContent='Invite a judge, then take two devices out of service.';
   }
   if(mode==='challenge'){
  document.querySelector('#start h1').textContent='Break my classroom';

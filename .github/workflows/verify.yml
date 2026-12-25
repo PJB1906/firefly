@@ -28,3 +28,8 @@ jobs:
       - name: Exercise 100 offline decision scenarios
         working-directory: firefly_server
         run: dart run tool_eval.dart
+      - name: Check the published 825 planner results
+        working-directory: firefly_server
+        run: |
+          dart run tool/evaluate_arena.dart
+          git diff --exit-code -- ../docs/arena-400.json

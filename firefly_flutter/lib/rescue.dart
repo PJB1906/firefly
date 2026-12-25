@@ -25,8 +25,8 @@ class Objective extends StatelessWidget {
         tag(
           host
               ? (hindi
-                    ? 'फ़्लाइट डायरेक्टर 5.0   /   लक्ष्य'
-                    : 'Flight Director 5.0   /   Learning goal')
+                    ? 'फ़्लाइट डायरेक्टर 6.0   /   लक्ष्य'
+                    : 'Flight Director 6.0   /   Learning goal')
               : (hindi
                     ? 'साझा फ़ोन   /   हर टीम की बारी'
                     : 'Crew desk   /   No team left behind'),
@@ -231,7 +231,35 @@ class Challenge extends StatelessWidget {
     return stack([
       tag('Judge’s challenge   /   Live room', color: gold),
       small,
-      title('Break my classroom', size: 22),
+      title(
+        r['arena'] == true
+            ? a.tr('50 students · 10 phones', '50 विद्यार्थी · 10 फ़ोन')
+            : 'Break my classroom',
+        size: 22,
+      ),
+      if (r['arena'] == true) ...[
+        copy(
+          a.tr(
+            'Invite by QR first. Flag any two devices, run the available teams, then approve a rescue and run again.',
+            'पहले QR से जुड़ें। दो फ़ोन बंद करें, बाकी टीमें चलाएँ और फिर बचाव स्वीकार करें।',
+          ),
+          size: 13,
+        ),
+        small,
+        actions([
+          action(
+            a.tr('Run unjoined teams', 'बाकी टीमें चलाएँ'),
+            () => a.send('simulate', r['rev']),
+            icon: Icons.play_arrow,
+          ),
+          copy(
+            '${r['joined'].length} linked · ${r["simulatedCount"] ?? 0} simulated reports',
+            size: 13,
+            color: ice,
+          ),
+        ]),
+        small,
+      ],
       copy(
         'Flag a phone to simulate a failure. Tap again to restore it.',
       ),

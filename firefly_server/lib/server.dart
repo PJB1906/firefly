@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
 import 'src/cache_busting.dart';
+import 'src/flight_endpoint.dart';
 import 'src/generated/serverpod.dart';
 import 'src/generated/protocol.dart' show Mission;
 import 'src/web/routes/app_config_route.dart';
@@ -95,6 +96,23 @@ void run(List<String> args) async {
 
   // Start the server.
   await pod.start();
+  var scanning = false;
+  final monitor = Timer.periodic(const Duration(seconds: 5), (_) async {
+    if (scanning) return;
+    scanning = true;
+    try {
+      final session = await pod.createSession();
+      try {
+        await patrolRooms(session);
+      } finally {
+        await session.close();
+      }
+    } catch (_) {
+      stderr.writeln('Classroom watch deferred.');
+    } finally {
+      scanning = false;
+    }
+  });
   var cleaning = false;
   Future<void> sweep() async {
     if (cleaning) return;
@@ -123,6 +141,7 @@ void run(List<String> args) async {
   );
   pod.experimental.shutdownTasks.addTask('expired-firefly-rooms', () async {
     timer.cancel();
+    monitor.cancel();
   });
 }
 

@@ -11,6 +11,14 @@ class _BoardState extends State<Board> {
   Flight get app => widget.app;
   Json get room => app.room;
   int? guess;
+  final _network = GlobalKey(), _plan = GlobalKey(), _insights = GlobalKey();
+  Widget jump(String label, GlobalKey key) => TextButton(
+    onPressed: () {
+      final c = key.currentContext;
+      if (c != null) QuestionAnchor.reveal(c);
+    },
+    child: Text(label),
+  );
   final _prediction = GlobalKey();
   Future<void> receive() async {
     final data = await readCode(
@@ -414,7 +422,42 @@ class _BoardState extends State<Board> {
         ],
         if (!app.solo && app.drill == null) ...[
           small,
-          if (host) Pilot(app, key: ValueKey(app.code)),
+          if (room['arena'] == true && !host && !spectator) ...[
+            box(
+              stack([
+                tag(app.tr('Judge controls', 'जज नियंत्रण'), color: gold),
+                copy(
+                  app.tr(
+                    'Only your simulated signal changes. The phone stays connected.',
+                    'सिर्फ़ ऐप का सिग्नल बदलेगा। फ़ोन जुड़ा रहेगा।',
+                  ),
+                  size: 13,
+                ),
+                if (!room['away'].contains(app.role))
+                  action(
+                    room['myFlag'] == true
+                        ? app.tr('Restore my signal', 'सिग्नल वापस लाएँ')
+                        : app.tr('Drop my signal', 'सिग्नल रोकें'),
+                    () => app.send('challengeSignal', room['rev']),
+                    icon: Icons.cell_tower,
+                  )
+                else
+                  copy('Your lab was transferred. You still have a vote.'),
+              ]),
+            ),
+          ],
+          if (host) ...[
+            actions([
+              jump(app.tr('Classroom', 'कक्षा'), _network),
+              jump(app.tr('Director', 'निर्देशक'), _plan),
+              jump(app.tr('Insights', 'विश्लेषण'), _insights),
+            ]),
+            KeyedSubtree(
+              key: _network,
+              child: Pilot(app, key: ValueKey(app.code)),
+            ),
+          ],
+          if (!spectator && (host || room['case'] != null)) Investigation(app),
           if (host || spectator)
             TextButton.icon(
               onPressed: () => Navigator.push(
@@ -436,14 +479,17 @@ class _BoardState extends State<Board> {
               Fieldwork(app),
             ],
           ],
-          if (host) ...[small, timeline(app)],
+          if (host) ...[
+            small,
+            KeyedSubtree(key: _insights, child: timeline(app)),
+          ],
         ],
         if (host && !app.solo) ...[
           gap,
           if (app.drill != null)
             BlackoutPanel(app)
           else ...[
-            DecisionPanel(app),
+            KeyedSubtree(key: _plan, child: DecisionPanel(app)),
           ],
         ],
         if (!host && !app.solo) ...[gap, Galaxy(app)],

@@ -1,4 +1,12 @@
-# Firefly 3.0 · Judge walkthrough
+# Firefly 4.0 · Judge walkthrough
+
+## The ten-phone challenge
+
+1. [Host 10 teams](https://firefly-lab.serverpod.space/?demo=arena). Use a second browser or the Android app to join Team 1 with the room code. This room models 50 students sharing ten devices.
+2. On Team 1 select **Drop my signal**. This simulates a loss without changing device settings. Wait for the proposed route on the teacher board. Select **Restore my signal** on the team device. No lab should have moved.
+3. On the host flag teams 2 and 4. Select **Run unjoined teams**. Seven simulated reports arrive. The real student keeps their job. Protect a proposed helper and compare the route. Check available devices before approving. If any helper needs QR, arrange the exchange.
+4. Try the investigation editor in a normal hosted class. Write one short question, two answers and an evidence hint. Join as a team and try a wrong answer before correcting it. No personal details are needed. The last template is stored on the teacher device.
+
 
 [Judge Mode](https://firefly-lab.serverpod.space/?demo=judge) · [Two devices](https://firefly-lab.serverpod.space/?demo=live) · [Simulated failures](https://firefly-lab.serverpod.space/?demo=blackout)
 
@@ -16,7 +24,7 @@ Host a two-team room and use **Invite by QR** on the laptop. Join Team 1 from th
 
 Open **Science mosaic** after all reports are verified. Each team has a numeric investigation based on shared evidence. With ten groups, the ten prompts cover timing, sector coverage, motion, repeatability, prediction, error and consistency. The two underlying simulated instruments remain the same.
 
-**Flight Director 5.0** checks a changed case after a prediction fits both clues. One miss prompts a hint. Two misses request a peer who has already verified their own comparison, or the teacher until a peer qualifies. Revise the original vote to invalidate the comparison. The checks and peer suggestions are rule-based. OpenRouter can inspect the room and propose an intervention. The teacher controls transfers and can reveal before the optional activities finish.
+**Flight Director 6.0** checks a changed case after a prediction fits both clues. One miss prompts a hint. Two misses request a peer who has already verified their own comparison, or the teacher until a peer qualifies. Revise the original vote to invalidate the comparison. The checks and peer suggestions are rule-based. OpenRouter can inspect the room and propose an intervention. The teacher controls transfers and can reveal before the optional activities finish.
 
 ## With a volunteer
 
@@ -28,7 +36,7 @@ Open **Science mosaic** after all reports are verified. Each team has a numeric 
 
 ## Director controls
 
-Use **Set multiple constraints** with “Teams 2 and 4 offline. Protect team 5. 3 minutes.” Review the parsed fields before applying. This is a structured English shortcut. Voice and model-assisted instructions remain in Ask director. The server stores flags, protected team, deadline and monitoring preference. Autopilot needs the teacher board open. The free-model switch is local, and quotas apply.
+Use **Set multiple constraints** with “Teams 2 and 4 offline. Protect team 5. 3 minutes.” Review the parsed fields before applying. This is a structured English shortcut. Voice and model-assisted instructions remain in Ask director. The server stores flags, protected team, deadline and monitoring preference. The server keeps monitoring with the board closed. Return to the board to review and approve. The free-model switch is local, and quotas apply.
 
 The server compares three allocations based on load, instrument changes and online availability. It increases the cost of QR work in the last minute. Different policies can agree. Scores are heuristic costs, not probabilities. Missing signals and protected teams are excluded from recovery recipients. Unjoined groups need a physical QR handoff. Updated clients send a review stamp so changed routes require a fresh approval. An approved handoff stays in force when the original team comes back.
 

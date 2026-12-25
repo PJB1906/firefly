@@ -52,7 +52,28 @@ class JudgeEntry extends StatelessWidget {
       gap,
       box(
         stack([
-          tag('02    /    TWO OR MORE DEVICES'),
+          tag(
+            a.tr(
+              '02   /   THE 50-STUDENT CHALLENGE',
+              '02   /   50 विद्यार्थियों की चुनौती',
+            ),
+          ),
+          small,
+          title(a.tr('Give the judge a phone', 'जज को एक फ़ोन दें'), size: 24),
+          copy(
+            a.tr(
+              'Invite a judge by QR. They can interrupt their own signal. Run the other teams as simulations.',
+              'QR से जुड़ें और अपना सिग्नल रोकें। बाकी टीमों का सिमुलेशन चलाएँ।',
+            ),
+          ),
+          small,
+          action(
+            a.tr('Host 10 teams', '10 टीमें शुरू करें'),
+            () => a.mission('arena'),
+            icon: Icons.hub_outlined,
+          ),
+          const Divider(color: line, height: 24),
+          tag('03    /    TWO OR MORE DEVICES'),
           small,
           title('Try a real disconnection', size: 25),
           small,

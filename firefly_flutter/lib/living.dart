@@ -64,6 +64,12 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
           '$ok / ${a.tasks.length} · ${a.tr("verified", "सत्यापित")}   •   ${r["lit"].length} ${a.tr("votes", "मत")}',
           color: mint,
         ),
+        if (Evidence(a.tasks).accepted.isNotEmpty)
+          copy(
+            '${Evidence(a.tasks).clockLabel}   /   ${Evidence(a.tasks).orbitLabel}',
+            size: 13,
+            color: ice,
+          ),
         RepaintBoundary(
           child: SizedBox(
             height: widget.large
@@ -250,7 +256,22 @@ class SkyMap extends CustomPainter {
       );
     }
     final count = tasks.where((t) => t['status'] == 'accepted').length;
-    glow(mid, ice, 49);
+    final evidence = Evidence(tasks);
+    final timing = evidence.seconds != null;
+    final sky = evidence.moon != null;
+    glow(mid, evidence.ready ? mint : ice, 36 + 26 * count / n);
+    if (timing) {
+      for (int i = 0; i < 5; i++) {
+        final theta = i * math.pi * 2 / 5 + phase * 2 * math.pi;
+        dot(mid + Offset(math.cos(theta), math.sin(theta)) * 36, 2.5, gold);
+      }
+    }
+    if (sky && evidence.moon == true) {
+      final angle = phase * math.pi * 2;
+      final moon = mid + Offset(math.cos(angle), math.sin(angle)) * 45;
+      glow(moon, gold, 13);
+      dot(moon, 4, paper);
+    }
     final rect = Rect.fromCircle(center: mid, radius: 25);
     c.drawCircle(
       mid,
@@ -262,6 +283,7 @@ class SkyMap extends CustomPainter {
           colors: [count == n ? mint : gold, ice, ink],
         ).createShader(rect),
     );
+    if (timing) label(mid, '${evidence.seconds}s', ink);
     c.drawArc(
       rect.inflate(5),
       -math.pi / 2,
@@ -655,7 +677,12 @@ class _Pilot extends State<Pilot> {
       stack([
         Row(
           children: [
-            Expanded(child: tag('Flight Director 5.0', color: mint)),
+            Expanded(
+              child: tag(
+                a.tr('Flight Director', 'फ़्लाइट डायरेक्टर'),
+                color: mint,
+              ),
+            ),
             ExcludeSemantics(child: copy('Autopilot', size: 13)),
             Semantics(
               label: 'Autopilot',
@@ -666,6 +693,12 @@ class _Pilot extends State<Pilot> {
             ),
           ],
         ),
+        if (enabled && r['watch'] != null) ...[
+          small,
+          tag(a.tr('Cloud watch · active', 'क्लाउड निगरानी चालू'), color: ice),
+          copy(r['watch'], size: 14, color: paper),
+          small,
+        ],
         if (judge || enabled) FlightPath(r),
         if (!enabled)
           copy(
@@ -893,7 +926,8 @@ class _Pilot extends State<Pilot> {
               copy('$seconds s left · teacher clock', color: gold),
           ],
         ),
-      if (['Hybrid Blackout', 'Judge Blackout'].contains(r['goal']) &&
+      if (r['arena'] != true &&
+          ['Hybrid Blackout', 'Judge Blackout'].contains(r['goal']) &&
           virtual != null) ...[
         small,
         copy(
