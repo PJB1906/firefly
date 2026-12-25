@@ -1,0 +1,37 @@
+PASS Ten clients saw the report
+PASS Rejected outdated approval after teacher changed constraints
+PASS Protected team received no extra work
+PASS Team cannot publish another group’s survey
+PASS Conflict hides answer
+PASS Retest resolved conflict
+PASS Water debrief
+PASS Pair 1 + 2 kept three readings and moved both jobs
+PASS Pair 1 + 2 verified
+PASS Pair 1 + 3 kept three readings and moved both jobs
+PASS Pair 1 + 3 verified
+PASS Pair 1 + 4 kept three readings and moved both jobs
+PASS Pair 1 + 4 verified
+PASS Pair 1 + 5 kept three readings and moved both jobs
+PASS Pair 1 + 5 verified
+PASS Pair 1 + 6 kept three readings and moved both jobs
+PASS Pair 1 + 6 verified
+PASS Pair 2 + 3 kept three readings and moved both jobs
+PASS Pair 2 + 3 verified
+PASS Pair 2 + 4 kept three readings and moved both jobs
+PASS Pair 2 + 4 verified
+PASS Pair 2 + 5 kept three readings and moved both jobs
+PASS Pair 2 + 5 verified
+PASS Pair 2 + 6 kept three readings and moved both jobs
+PASS Pair 2 + 6 verified
+PASS Pair 3 + 4 kept three readings and moved both jobs
+PASS Pair 3 + 4 verified
+PASS Pair 3 + 5 kept three readings and moved both jobs
+PASS Pair 3 + 5 verified
+PASS Pair 3 + 6 kept three readings and moved both jobs
+PASS Pair 3 + 6 verified
+PASS Pair 4 + 5 kept three readings and moved both jobs
+PASS Pair 4 + 5 verified
+PASS Pair 4 + 6 kept three readings and moved both jobs
+PASS Pair 4 + 6 verified
+PASS Pair 5 + 6 kept three readings and moved both jobs
+PASS Pair 5 + 6 verified

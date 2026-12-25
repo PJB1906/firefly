@@ -93,6 +93,11 @@ class Flight extends ChangeNotifier {
     }
     saved = await Local.read('room') != null;
     notifyListeners();
+    final demo = Uri.base.queryParameters['demo'];
+    if (demo == 'live' || demo == 'water' || demo == 'hybrid') {
+      await mission(demo!);
+      return;
+    }
     if (Uri.base.queryParameters['demo'] == 'blackout') {
       await blackout();
       return;
@@ -149,7 +154,52 @@ class Flight extends ChangeNotifier {
   bool get solo => room['solo'] == true;
   List<Json> get tasks => (room['tasks'] as List? ?? []).cast<Json>();
   String get code => room['code'];
+  Timer? beacon;
+  Set<int> quiet = {};
+  bool signalUnknown = false;
+  Future<void> mission(String mode) => launch(
+    teams: 6,
+    count: 30,
+    single: false,
+    goal: mode == 'water'
+        ? 'The Last Drop'
+        : mode == 'hybrid'
+        ? 'Hybrid Blackout'
+        : 'Live Blackout',
+  );
+  void beacons() {
+    if (solo || drill != null || room['water'] != null) return;
+    final gen = generation;
+    Future<void> tick() async {
+      try {
+        final value = _parse(
+          await client.flight
+              .command(code, room['key'], 'pulse', '')
+              .timeout(const Duration(seconds: 4)),
+        );
+        if (gen != generation) return;
+        final next = Set<int>.from(value['quiet']);
+        if (signalUnknown || !setEquals(next, quiet)) {
+          quiet = next;
+          signalUnknown = false;
+          notifyListeners();
+        }
+      } catch (_) {
+        if (gen == generation && !signalUnknown) {
+          signalUnknown = true;
+          notifyListeners();
+        }
+      }
+    }
+
+    unawaited(tick());
+    beacon = Timer.periodic(const Duration(seconds: 6), (_) => tick());
+  }
+
   void _stop() {
+    beacon?.cancel();
+    quiet = {};
+    signalUnknown = false;
     generation++;
     reconnect?.cancel();
     subscription?.cancel();
@@ -201,6 +251,7 @@ class Flight extends ChangeNotifier {
     }
     go('board');
     _listen();
+    beacons();
   }
 
   Future<void> blackout() => protect(() async {

@@ -7,6 +7,8 @@
   <meta name="description" content="Fifty students. Ten shared phones. One connected teacher. Identify a mystery planet together.">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preconnect" href="https://firefly-lab.api.serverpod.space" crossorigin>
+  <link rel="preload" as="fetch" href="assets/assets/config.json" crossorigin>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <title>Firefly · Mystery Planet</title>
@@ -29,6 +31,7 @@
   <div class="orbit"></div><b>FIREFLY &nbsp; / &nbsp; SCIENCE LAB</b>
   <h1>Mystery Planet</h1>
   <p id="brief">Fifty students. Ten shared phones. Can your class find its planet with just one internet connection?</p>
+  <nav id="route" aria-label="Start a mission"><a href="?demo=live">Live Blackout</a><a href="?demo=blackout">60s simulation</a><a href="?demo=water">The Last Drop</a></nav>
   <progress aria-label="Loading stages" value="1" max="4"></progress>
   <span id="stage" role="status">Loading the classroom…</span>
   <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
@@ -37,6 +40,12 @@
   </div>
 </main>
 <script>
+  const mode=new URLSearchParams(location.search).get('demo');
+  if(location.search)document.querySelector('#route').hidden=true;
+  if(['live','water','hybrid'].includes(mode)){
+    document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];
+    document.querySelector('#brief').textContent='Opening a six-team room. Ask students to open Firefly and choose Join a team.';
+  }
   if(new URLSearchParams(location.search).get('demo')==='blackout'){
     document.querySelector('#start h1').textContent='Mission Blackout';
     document.querySelector('#brief').textContent='Choose two devices to lose. Can you recover the missing experiments in sixty seconds?';

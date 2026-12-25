@@ -1,5 +1,24 @@
 # Firefly verification
 
+## Version 1.5.0 · Living Classroom
+
+| Experiment | Observation |
+| --- | --- |
+| [Simulated device losses](resilience-150.txt) | All 15 combinations of two failures in six teams preserved three reports and reached six verified reports on Serverpod Cloud. |
+| Ten-client fanout | Ten separate Dart clients watched the same room and all received the first report. These clients ran on one machine. |
+| Teacher control | Changing the protected team invalidated the old approval. The revised handoff respected the constraint. |
+| Android 1.5.0 build 8 | Installed APK matched by SHA-256. Phone hosted a live room. A separate client joined Team 2 and withheld heartbeats. Free OpenRouter proposed Team 4. When Team 2 returned an accepted report, the proposal disappeared. |
+| Two browser contexts | In local and production tests, putting the student browser offline triggered a warning and proposed transfer. Reconnecting before approval withdrew the proposal. |
+| The Last Drop | Server rejected a student submitting for another team. Recheck resolved the mismatch. Local and production browser runs completed all six reports, retry and nomination. |
+| [Concurrent browser benchmark](vote-150.csv) | Median 687 ms, 18 of 20 visible vote changes under one second, maximum 1738 ms. Other automated tests ran concurrently. The separate stream test measured 469 ms median, 20 of 20 under one second. |
+| Fresh load | During that run, home labels appeared at 8.23 and 6.11 seconds. HTML navigation appears before Flutter loads. No guaranteed cold-start time. |
+| QR and voice | Synthetic Hindi teacher through Gnani, free OpenRouter handoff, browser network off, simulated optical assignment and result feeds, accepted report, corrected vote, reveal, exit and cleanup. |
+| Regression | Static analysis, 22 server tests and 8 Flutter tests passed. |
+
+Run `dart run firefly_flutter/tool/resilience.dart --cloud` from the repository root to reproduce the room tests. Use `--quick` to omit the 15 simulations. With Chrome and Playwright installed, set `LIVE=1` and run `node tool/blackout.cjs` to check disconnection and the survey. See [judge guide](living.md) for scope. The checks use software clients. No pupil outcomes were measured.
+
+The 100-second film uses 1.3 classroom recordings, 1.4 simulated Blackout with free OpenRouter, and 1.5 local browser captures. The final two-browser sequence uses built-in Autopilot and compresses the grace period. QR feeds are simulated. Voices are synthetic.
+
 ## Version 1.4.0 · Mission Blackout
 
 [Choose two teams](https://firefly-lab.serverpod.space/?demo=blackout) on a connected host. This is a six-team simulation. It submits readings through Serverpod and changes simulated team availability. It does not disconnect anyone's hardware.

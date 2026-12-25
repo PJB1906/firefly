@@ -78,6 +78,20 @@ class Lobby extends StatelessWidget {
             icon: Icons.bolt_rounded,
             tint: mint,
           ),
+          action(
+            tr('Live Blackout', 'लाइव ब्लैकआउट'),
+            () => app.mission('live'),
+            secondary: true,
+          ),
+          action(
+            tr('The Last Drop', 'आखिरी बूँद'),
+            () => app.mission('water'),
+            secondary: true,
+          ),
+          TextButton(
+            onPressed: () => app.mission('hybrid'),
+            child: Text(tr('Hybrid Blackout', 'मिश्रित अभ्यास')),
+          ),
           TextButton.icon(
             onPressed: () => app.go('showcase'),
             icon: const Icon(Icons.splitscreen_rounded, color: ice),

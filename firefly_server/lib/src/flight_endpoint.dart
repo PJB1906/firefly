@@ -53,6 +53,14 @@ class FlightEndpoint extends Endpoint {
         : 0;
     final data = <String, dynamic>{
       'solo': solo,
+      if (goal == 'The Last Drop')
+        'water': <String, dynamic>{
+          'samples': <String, dynamic>{},
+          'round': 0,
+          'source': random.nextInt(3),
+          'votes': <String, dynamic>{},
+          'done': false,
+        },
       'started': now.millisecondsSinceEpoch,
       'goal': goal,
       'students': students,
@@ -109,6 +117,8 @@ class FlightEndpoint extends Endpoint {
           }
         }
       }
+      (data['leases'] ??= <String, dynamic>{})['$team'] =
+          DateTime.now().millisecondsSinceEpoch;
       keys['$team'] = key;
       return null;
     });
@@ -121,6 +131,29 @@ class FlightEndpoint extends Endpoint {
     String action,
     String payload,
   ) async {
+    if (action == 'pulse') {
+      // Leases are transport metadata. A heartbeat must never invalidate an approval.
+      return session.db.transaction((tx) async {
+        final row = await _lookup(session, code, tx);
+        if (row == null) return _error('Room unavailable.');
+        final state = jsonDecode(row.state) as Json;
+        final id = _role(row, state, key);
+        if (id == null) return _error('Join first.');
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final leases = (state['leases'] ??= <String, dynamic>{}) as Json;
+        if (id > 0 && now - (leases['$id'] as int? ?? 0) > 3500) {
+          leases['$id'] = now;
+          row.state = jsonEncode(state);
+          await Mission.db.updateRow(session, row, transaction: tx);
+        }
+        return jsonEncode({
+          'quiet': [
+            for (final e in leases.entries)
+              if (now - (e.value as int) > 18000) int.parse(e.key),
+          ],
+        });
+      });
+    }
     if (action == 'consult' || action == 'transcribe') {
       final room = await _lookup(session, code);
       if (room == null || key != room.host) {
@@ -183,7 +216,51 @@ class FlightEndpoint extends Endpoint {
       final role = _role(room, data, key);
       if (role == null || role < 0) return 'Session expired. Join again.';
       final tasks = (data['tasks'] as List).cast<Json>();
+      if (data['water'] case final Json w) {
+        if (w['done'] == true) return 'Survey finished.';
+        final i = int.tryParse(payload) ?? -1;
+        final samples = w['samples'] as Json;
+        final votes = w['votes'] as Json;
+        if (action == 'sample' &&
+            i >= 1 &&
+            i <= 6 &&
+            (role == 0 || role == i) &&
+            samples['$i'] == null) {
+          // Two independent passes per site. One faulty first pass must be rechecked.
+          samples['$i'] = i == 5 && w['round'] == 0
+              ? (w['source'] + 1) % 3
+              : w['source'];
+        } else if (action == 'recheck' &&
+            role == 0 &&
+            samples.length == 6 &&
+            w['round'] == 0) {
+          samples.remove('5');
+          w['round'] = 1;
+        } else if (action == 'nominate' &&
+            samples.length == 6 &&
+            w['round'] == 1 &&
+            i >= 0 &&
+            i < 3) {
+          votes['$role'] = i;
+          if (role == 0 && i == w['source']) w['done'] = true;
+        } else {
+          return 'Check the survey stage and team.';
+        }
+        return null;
+      }
       final evidence = Evidence(tasks);
+      if (action == 'support') {
+        final i = int.tryParse(payload);
+        if (role != 0 ||
+            i == null ||
+            i < 0 ||
+            i > data['teams'] ||
+            data['claim'] != null) {
+          return 'Choose a team as teacher.';
+        }
+        data['support'] = i;
+        return null;
+      }
       if (action == 'exit' || action == 'vote') {
         final value = int.tryParse(payload);
         if (value == null || value < 0 || value > 3) {
@@ -393,6 +470,10 @@ class FlightEndpoint extends Endpoint {
         return;
       }
       if (!const {
+        'support',
+        'sample',
+        'recheck',
+        'nominate',
         'vote',
         'exit',
         'respond',
@@ -630,8 +711,18 @@ class FlightEndpoint extends Endpoint {
       'votes': {
         if (data['votes']['$role'] != null) '$role': data['votes']['$role'],
       },
+      if (data['water'] case final Json w)
+        'water': {
+          'samples': w['samples'],
+          'round': w['round'],
+          'done': w['done'],
+          'count': (w['votes'] as Json).length,
+          'mine': w['votes']['$role'],
+          if (w['done'] == true) 'source': w['source'],
+        },
       'lit': Participation(data).lit.toList()..sort(),
       if (role == 0) ...{
+        'support': data['support'] ?? 0,
         'intervention': coach.intervention(
           data,
           DateTime.now().millisecondsSinceEpoch,

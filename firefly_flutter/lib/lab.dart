@@ -109,11 +109,21 @@ class _LabState extends State<Lab>
                   tag(
                     gravity
                         ? '${25 + 25 * (job['id'] as int)} g  ·  5°'
-                        : 'Sector ${job['id'] ~/ 2}',
+                        : tr(
+                            'Sector ${job['id'] ~/ 2}',
+                            'क्षेत्र ${job['id'] ~/ 2}',
+                          ),
                     color: color,
                   ),
                   const Spacer(),
-                  copy(gravity ? '25 cm' : 'Frame ${frame + 1} / 3'),
+                  copy(
+                    gravity
+                        ? '25 cm'
+                        : tr(
+                            'Frame ${frame + 1} / 3',
+                            'चित्र ${frame + 1} / 3',
+                          ),
+                  ),
                 ],
               ),
               if (gravity) ...[
@@ -154,7 +164,13 @@ class _LabState extends State<Lab>
                   ),
                 ),
                 small,
-                copy('Motion enlarged for visibility.', size: 12),
+                copy(
+                  tr(
+                    'Motion enlarged for visibility.',
+                    'गति को बड़ा करके दिखाया गया है।',
+                  ),
+                  size: 12,
+                ),
                 gap,
                 if (!complete)
                   action(

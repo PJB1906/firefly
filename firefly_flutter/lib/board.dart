@@ -373,7 +373,25 @@ class _BoardState extends State<Board> {
         ],
         if (host && !app.solo) ...[
           gap,
-          if (app.drill != null) BlackoutPanel(app) else DecisionPanel(app),
+          if (app.drill != null)
+            BlackoutPanel(app)
+          else ...[
+            if (room['goal'].toString().contains('Blackout')) ...[
+              Galaxy(app),
+              gap,
+            ],
+            Pilot(app, key: ValueKey(app.code)),
+            gap,
+            DecisionPanel(app),
+          ],
+        ],
+        if (!host && !app.solo) ...[gap, Galaxy(app)],
+        if (host &&
+            app.drill == null &&
+            !app.solo &&
+            !room['goal'].toString().contains('Blackout')) ...[
+          gap,
+          Galaxy(app),
         ],
         if (host && app.drill == null && room['intervention'] != null) ...[
           gap,

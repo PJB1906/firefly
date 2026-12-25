@@ -19,6 +19,7 @@ import 'client.dart';
 import 'link.dart';
 
 part 'controller.dart';
+part 'living.dart';
 part 'blackout.dart';
 part 'design.dart';
 part 'lobby.dart';
@@ -43,8 +44,7 @@ void notice(String message) {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Local.open();
-  await initializeClient();
+  await Future.wait([Local.open(), initializeClient()]);
   runApp(const ProviderScope(child: Firefly()));
 }
 
@@ -88,7 +88,12 @@ class Firefly extends ConsumerWidget {
             'join' => Join(app),
             'offline' => Transfer(app),
             'lab' => Lab(app, key: ValueKey(app.job?['ticket'])),
-            'board' => app.room['planet'] != null ? Discovery(app) : Board(app),
+            'board' =>
+              app.room['water'] != null
+                  ? WaterLab(app)
+                  : app.room['planet'] != null
+                  ? Discovery(app)
+                  : Board(app),
             _ => Lobby(app),
           };
           return PopScope(

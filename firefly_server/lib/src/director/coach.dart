@@ -9,10 +9,12 @@ class Coach {
   final bool solo;
   final Set<int> away;
   final Set<int> joined;
+  final int support;
   final FocusArea focus;
   final List<int> votes;
   Coach(Json data)
     : evidence = Evidence(data['tasks']),
+      support = data['support'] ?? 0,
       solo = data['solo'],
       away = Set<int>.from(data['away'] ?? []),
       joined = (data['keys'] as Json).keys.map(int.parse).toSet(),
@@ -229,10 +231,12 @@ class Coach {
       final excluded = {...away, ...ids};
       final available = [
         for (int i = 1; i <= size; i++)
-          if (!excluded.contains(i)) i,
+          if (!excluded.contains(i) && i != support) i,
       ];
       if (available.isEmpty) {
-        throw const FormatException('At least one team must remain available.');
+        throw const FormatException(
+          'Keep one team available for new work. Check the protected team.',
+        );
       }
       if (ids.every(away.contains)) {
         throw const FormatException('Those devices have already been covered.');
