@@ -1,5 +1,17 @@
 # Firefly verification
 
+## Version 1.6.0 · Every Student Matters
+
+[Open Judge Mode](https://firefly-lab.serverpod.space/?demo=judge) · [Walkthrough](judge.md) · [Server checks](checks-160.txt) · [Fresh visits](launch-160.csv) · [Visible updates](vote-160.csv)
+
+* A student with one verified task missed the 18-second heartbeat threshold. An approval based on the old recipient list failed. The new routes excluded both silent and protected groups. All 15 simulated two-device combinations preserved three verified reports and recovered six. Ten independent software clients received the same update.
+* A browser student went offline and triggered a proposal. Protecting the proposed recipient changed the plan. Reconnection withdrew it. The five role checks, replay and theatre were exercised. The server rejected skipping ahead. Separate tests exercised the randomized survey and retry.
+* Android 1.6.0 build 10 matched the installed APK checksum. On the phone, a delayed guided handoff kept a five-second reading, transferred the sky survey, accepted no movement and reached the Venus debrief. Two sessions were hosted on that phone. In a separate browser test a fictional Hindi teacher used Gnani and free OpenRouter. A disconnected student browser exchanged QR data via simulated camera feeds. No real pupil data was used.
+* The release run on Serverpod Cloud measured 20 fresh Chrome contexts on one laptop during other work. First contentful paint median 1.752 s. Judge action available median 5.378 s, nearest-rank p95 9.492 s, maximum 9.967 s. These were fresh contexts in the same browser process, not forced backend cold starts. The five-second readiness target remains open.
+* Twenty vote-to-frame changes had a median of 552 ms. 19 were under one second. A separate 20-event stream test gave a 503.5 ms median, all below one second. Results depend on the network and client load. Measurements were made on the initial 1.6 web rollout before the guided heartbeat and QR confirmation follow-up.
+* Reproduce on the deployed service using `dart run firefly_flutter/tool/director_check.dart --cloud` and `dart run firefly_flutter/tool/resilience.dart --cloud`. For browser measurements, use Chrome with Playwright installed, run `node tool/startup.cjs`, then set LIVE=1 for `node tool/blackout.cjs` and `node tool/latency.cjs`.
+* The film uses 1.3 classroom footage and new 1.6 browser captures. The two-browser reenactment uses local Serverpod, a real browser offline toggle and built-in planning. Time is compressed. Simulated camera feeds and synthetic voices are used. Role checks are activity counts, not proof of individual participation.
+
 ## Version 1.5.0 · Living Classroom
 
 | Experiment | Observation |

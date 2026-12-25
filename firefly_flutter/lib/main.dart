@@ -20,6 +20,7 @@ import 'link.dart';
 
 part 'controller.dart';
 part 'living.dart';
+part 'studio.dart';
 part 'blackout.dart';
 part 'design.dart';
 part 'lobby.dart';
@@ -83,6 +84,7 @@ class Firefly extends ConsumerWidget {
       home: Builder(
         builder: (ctx) {
           Widget screen = switch (app.page) {
+            'judge' => JudgeEntry(app),
             'showcase' => Showcase(app),
             'host' => Setup(app),
             'join' => Join(app),

@@ -1,5 +1,3 @@
-// Independent Chrome contexts. Only the test student context loses network access.
-// Run LIVE=1 node tool/blackout.cjs with Playwright and Chrome installed.
 // End-to-end classroom benchmark. Run with Chrome and Playwright installed.
 // Set LIVE=1 for the public app or FIREFLY_URL for a local build.
 // Measures pointerdown through the next frame after a teacher accessibility
@@ -81,35 +79,23 @@ const { chromium } = require("playwright");
   };
   try {
     await init(h, "teacher");
-    await click(h,/Live Blackout/);
-
-    await seen(h, /Mission control/);
-    const code = (await tree(h)).match(/button "([A-Z2-9]{7})"/)[1];
-    await init(s, "student");
-    await click(s, /Join a team/);
-    const box = label(s, /Room code/, "textbox");
-    await box.click({ force: true });
-    await sleep(500);
-    await s.keyboard.type(code, { delay: 60 });
-    await click(s,/Join mission/);await seen(s,/Open lab/);
-    await seen(h,/Connected/);await click(h,/Autopilot/,'switch');await sleep(900);
-    const shot=async(name)=>{await sleep(700);console.log(name)};
-    await shot('connected150');
-    await s.context().setOffline(true);
-    await seen(h,/No signal for/,36000);await seen(h,/Approve handoff/,32000);
-    await shot('gap150');console.log('PASS lost');
-    await label(h,/Approve handoff/).scrollIntoViewIfNeeded();await shot('plan150');
-    await s.context().setOffline(false);
-    await seen(s,/Open lab/);for(let i=0;i<24;i++){await sleep(800);if(!/Approve handoff/.test(await tree(h)))break}
-    if(/Approve handoff|No signal for/.test(await tree(h)))throw Error('plan not withdrawn');
-    await shot('back150');console.log('PASS withdrawn');
-    await click(h,/End class/);await click(h,/End and delete/);await seen(h,/Host a class/);await sleep(600);
-    await click(h,/The Last Drop/);await seen(h,/Run survey 1/);await sleep(1400);
-    for(let i=1;i<=6;i++){await click(h,new RegExp('Run survey '+i));await sleep(1300)}
-    await seen(h,/Approve recheck/);await label(h,/Approve recheck/).scrollIntoViewIfNeeded();await shot('water150');
-    await click(h,/Approve recheck/);await seen(h,/Run survey 5/);await click(h,/Run survey 5/);await seen(h,/Choose a site/);
-    for(let site of ['Spring','River','Pond']){await click(h,new RegExp('^'+site));await sleep(1400);if(/investigate next/.test(await tree(h)))break}
-    await seen(h,/investigate next/);await shot('solved150');console.log('PASS water');
-   }catch(e){console.log('Stage failed',e.name);process.exitCode=1}
+    await click(h,/Judge Mode/);await seen(h,/Start guided/);await sleep(700);
+    await click(h,/Host live/);
+    await seen(h,/Mission control/);
+    const code=(await tree(h)).match(/button "([A-Z2-9]{7})"/)[1];
+    await init(s,"student");await click(s,/Join a team/);
+    await label(s,/Room code/,"textbox").click({force:true});await sleep(500);await s.keyboard.type(code,{delay:60});await click(s,/Join mission/);await seen(s,/Open lab/);
+    const shot=async(name,p=h)=>{await sleep(720);console.log(name)};
+    await seen(h,/Connected/);await click(h,/Autopilot/,'switch');await seen(h,/Set multiple/);await shot('connected16');
+    await s.context().setOffline(true);await seen(h,/No signal for/,38000);await seen(h,/Approve handoff/,24000);await label(h,/Approve handoff/).scrollIntoViewIfNeeded();await shot('plan16');
+    await click(h,/Protect a team/);await sleep(650);await click(h,/^Team 3$/);await seen(h,/extra work · 3/);await seen(h,/Approve handoff/);await label(h,/Approve handoff/).scrollIntoViewIfNeeded();await shot('protect16');
+    await s.context().setOffline(false);for(let i=0;i<25;i++){await sleep(800);if(!/Approve handoff|No signal for/.test(await tree(h)))break}
+    if(/Approve handoff|No signal for/.test(await tree(h)))throw Error('not withdrawn');
+    await shot('withdraw16');console.log('PASS withdrawn');
+    await click(s,/Open lab/);await click(s,/Release pendulum/);await seen(s,/Send reading/);const slow=/Send reading.*8 s/.test(await tree(s));await click(s,/Send reading/);await seen(h,/2 possible worlds/);
+    await s.mouse.move(220,365);await s.mouse.wheel(0,-3000);await sleep(850);await click(s,/crew relay/i);await seen(s,/Operator/i);await shot('roles16',s);
+    for(const [i,re] of [/^Release$/,/Swing time/,slow?/^8 s$/:/^5 s$/,/^No$/,/Moon movement/].entries()){await click(s,re);await sleep(1200);await shot('role'+i,s)}
+    await seen(h,/5 \/ 30/);console.log('PASS roles');await h.mouse.move(400,475);await h.mouse.wheel(0,-5000);await sleep(900);await click(h,/mission replay/i);await shot('replay16');await click(h,/Mission theatre/);await shot('theatre16');await h.mouse.click(45,44);await sleep(800);if(!/End class/.test(await tree(h))){await h.getByRole('button').first().click({force:true});await sleep(900)}
+  }catch(e){console.log('Failed',e.message.slice(0,120));process.exitCode=1}
  finally{try{if(/End class/.test(await tree(h))){await click(h,/End class/);await click(h,/End and delete/);await sleep(900)}}finally{await b.close()}}
 })();

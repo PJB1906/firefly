@@ -226,7 +226,7 @@ class _BlackoutPanelState extends State<BlackoutPanel> {
   Future<void> approve(Json p) async {
     await app.send(
       'approve',
-      "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}",
+      "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
     );
     if (mounted) setState(() => proposal = null);
   }

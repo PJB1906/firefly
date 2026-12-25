@@ -1,19 +1,17 @@
-# Firefly · The Living Classroom
+# Firefly · Every Student Matters
 
 **A science lab for fifty students, ten shared phones and one internet connection.**  
 LightHouse × Serverpod · Track 01 · Here Together
 
-[**Host Live Blackout**](https://firefly-lab.serverpod.space/?demo=live) · [The Last Drop](https://firefly-lab.serverpod.space/?demo=water) · [Judge walkthrough](docs/living.md) · [**Play Mission Blackout**](https://firefly-lab.serverpod.space/?demo=blackout) · [**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
+[**Enter Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [1.6 walkthrough](docs/judge.md) · [**Host Live Blackout**](https://firefly-lab.serverpod.space/?demo=live) · [The Last Drop](https://firefly-lab.serverpod.space/?demo=water) · [Earlier guide](docs/living.md) · [**Play Mission Blackout**](https://firefly-lab.serverpod.space/?demo=blackout) · [**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
 
 [![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
 
 [![Two independent browser views sharing observations and lighting team stars](docs/live-class.jpg)](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4)
 
-**Try Firefly 1.5 with two devices.** Open Live Blackout on a laptop, join Team 1 on a phone and enable Autopilot. Before sending a report, briefly take the student session offline. Watch the Galaxy flag the missing signal. Bring it back before approving. The unused proposal disappears. [Read how the decisions work](docs/living.md).
+**Try Firefly 1.6.** Play the guided challenge on one screen, or open Live Blackout and join from a second device. Protect the proposed replacement while the student is offline and watch Autopilot recalculate. Reconnect before approving. After a reading, pass the phone around for five Crew Relay activities. Copy the recorded changes in Mission Replay before ending the class.
 
-**Try Mission Blackout** on one screen. Pick two of six simulated teams to lose their phones. Inspect the proposed handoff, approve it and inject a bad capture. Issue new trials and simulate the replacement readings. Watch the live panel reconcile all six reports. Can you finish in 60 seconds?
-
-[Watch the 100-second film](https://github.com/PJB1906/firefly/releases/download/v1.5.0/Firefly-Demo.mp4) with Indian English narration, a Hindi teacher and optional captions in both languages. Skip to 0:35 for the simulated camera exchange, 1:06 for Blackout, 1:17 for the live signal test and 1:29 for the second mission. [Read the test evidence](docs/verification.md) or [run a classroom pilot](docs/pilot.md).
+[Watch the 100-second film](https://github.com/PJB1906/firefly/releases/download/v1.6.0/Firefly-Demo.mp4) with Indian English narration, a fictional Hindi teacher and optional captions. Jump to 0:35 for simulated QR cameras, 1:06 for Crew Relay and 1:16 for a changing recovery plan. [Inspect benchmark results](docs/verification.md).
 
 **What we tested** includes a physical Android phone and a teacher laptop, a separate offline browser with simulated camera feeds, and a ten-team simulation with fifty predictions. The silent 71-second clip above documents version 1.2. See [test results and limitations](docs/verification.md) before planning a classroom pilot.
 

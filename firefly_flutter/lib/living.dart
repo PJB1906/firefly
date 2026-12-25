@@ -2,7 +2,8 @@ part of 'main.dart';
 
 class Galaxy extends StatefulWidget {
   final Flight app;
-  const Galaxy(this.app, {super.key});
+  final bool large;
+  const Galaxy(this.app, {super.key, this.large = false});
   @override
   State<Galaxy> createState() => _Galaxy();
 }
@@ -44,7 +45,11 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
         ),
         RepaintBoundary(
           child: SizedBox(
-            height: a.role == -1 ? 375 : 202,
+            height: widget.large
+                ? MediaQuery.sizeOf(context).height * .62
+                : a.role == -1
+                ? 375
+                : 202,
             width: double.infinity,
             child: Semantics(
               label: '$label, $ok verified, quiet teams ${silent.join(", ")}',
@@ -264,7 +269,8 @@ class _Pilot extends State<Pilot> {
   void update() {
     if (!mounted) return;
     final q = request;
-    final signature = '${a.room["rev"]}/$q/$model/$enabled/$urgent';
+    final signature =
+        '${a.room["rev"]}/$q/$model/$enabled/$urgent/${a.quiet.join(",")}';
     if (seen == signature) return;
     seen = signature;
     final stamp = ++epoch;
@@ -305,9 +311,66 @@ class _Pilot extends State<Pilot> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  void restore() {
+    final r = a.room;
+    enabled = r['pilot'] == true;
+    flagged
+      ..clear()
+      ..addAll(List<int>.from(r['flags'] ?? []));
+    final end = r['deadline'] ?? 0;
+    if (end != (until ?? 0)) {
+      until = end == 0 ? null : end;
+      timer?.cancel();
+      if (until != null) {
+        seconds = math.max(
+          0,
+          ((until! - DateTime.now().millisecondsSinceEpoch) / 1000).ceil(),
+        );
+        timer = Timer.periodic(const Duration(seconds: 1), (t) {
+          setState(() {
+            seconds = math.max(
+              0,
+              ((until! - DateTime.now().millisecondsSinceEpoch) / 1000).ceil(),
+            );
+            if (seconds == 0) t.cancel();
+            update();
+          });
+        });
+      }
+    }
+    update();
+  }
+
+  void control({
+    bool? active,
+    int? flag,
+    int duration = -1,
+    int? protect,
+    Set<int>? failed,
+  }) {
+    final f = failed ?? {...flagged};
+    if (flag != null && !f.remove(flag)) f.add(flag);
+    a.send(
+      'control',
+      [
+        a.room['rev'],
+        f.join(','),
+        protect ?? a.room['support'] ?? 0,
+        duration,
+        (active ?? enabled) ? 1 : 0,
+      ].join('|'),
+    );
+  }
+
+  @override
   void didUpdateWidget(Pilot old) {
     super.didUpdateWidget(old);
-    update();
+    restore();
   }
 
   @override
@@ -316,24 +379,76 @@ class _Pilot extends State<Pilot> {
     super.dispose();
   }
 
-  void deadline(int n) {
-    timer?.cancel();
-    seconds = n;
-    until = DateTime.now().millisecondsSinceEpoch + n * 1000;
-    setState(() {
-      seen = '';
-      update();
-    });
-    timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      setState(() {
-        seconds = math.max(
-          0,
-          ((until! - DateTime.now().millisecondsSinceEpoch) / 1000).ceil(),
-        );
-        if (seconds == 0) t.cancel();
-        update();
-      });
-    });
+  Future<void> brief() async {
+    final text = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Set classroom constraints'),
+        content: TextField(
+          controller: text,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Teams 2 and 4 offline. Protect team 5. 3 minutes.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, text.text),
+            child: const Text('Review'),
+          ),
+        ],
+      ),
+    );
+    if (value == null || !mounted) return;
+    final line = value.toLowerCase();
+    final protected = RegExp(
+      r'(?:protect|spare|avoid)\s+(?:team\s*)?(\d+)',
+    ).firstMatch(line);
+    final mins = RegExp(r'(\d+)\s*min').firstMatch(line);
+    final failed = RegExp(
+      r'teams?\s+([\d, &]+(?:and\s+\d+)?)\s*(?:are |is )?(?:offline|down|lost)',
+    ).firstMatch(line);
+    if (failed == null && protected == null && mins == null) {
+      notice('Use team numbers, offline, protect and minutes.');
+      return;
+    }
+    final group = failed == null
+        ? {...flagged}
+        : RegExp(r'\d+')
+              .allMatches(failed[1]!)
+              .map((m) => int.tryParse(m[0]!) ?? -1)
+              .toSet();
+    final avoid = protected == null
+        ? a.room['support'] ?? 0
+        : int.tryParse(protected[1]!) ?? -1;
+    final duration = mins == null ? -1 : 60 * (int.tryParse(mins[1]!) ?? -1);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Apply these constraints?'),
+        content: Text(
+          'Only the following settings will change.\nFlagged teams: ${group.join(", ")}\nProtected team: $avoid\nDeadline: ${duration < 0 ? "unchanged" : "$duration seconds"}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && yes == true) {
+      control(failed: group, protect: avoid, duration: duration);
+    }
   }
 
   @override
@@ -356,13 +471,14 @@ class _Pilot extends State<Pilot> {
           title: title('Autopilot', size: 23),
           subtitle: copy('Watch signals and replan · teacher approves'),
           value: enabled,
-          onChanged: (v) => setState(() {
-            enabled = v;
-            update();
-          }),
+          onChanged: (v) => control(active: v),
         ),
         if (enabled) ...[
           tag('Goal · protect readings & finish before the bell'),
+          TextButton(
+            onPressed: brief,
+            child: const Text('Set multiple constraints'),
+          ),
           if (r['providers']?['router'] == true)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -400,17 +516,14 @@ class _Pilot extends State<Pilot> {
                 FilterChip(
                   label: Text('T$i'),
                   selected: flagged.contains(i),
-                  onSelected: (v) => setState(() {
-                    v ? flagged.add(i) : flagged.remove(i);
-                    update();
-                  }),
+                  onSelected: (_) => control(flag: i),
                 ),
             ],
           ),
           actions([
             for (final n in [180, 60])
               TextButton(
-                onPressed: () => deadline(n),
+                onPressed: () => control(duration: n),
                 child: Text('Set ${n ~/ 60} min'),
               ),
           ]),
@@ -442,6 +555,7 @@ class _Pilot extends State<Pilot> {
             if (p != null) ...[
               tag(p['engine'] ?? 'Director', color: mint),
               title(p['title'], size: 21),
+              compareRoutes(p),
               if (p['fallback'] != null) copy(p['fallback'], color: gold),
               for (final step in p['steps']) copy(step, color: paper),
               if (p['why'] != null) copy(p['why']),
@@ -451,10 +565,34 @@ class _Pilot extends State<Pilot> {
                   a.busy
                       ? null
                       : () async {
+                          if ((p['moves'] as List? ?? []).any(
+                            (m) => !joined.contains(m['owner'].toString()),
+                          )) {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: const Text('Confirm offline access'),
+                                content: const Text(
+                                  'Can every unjoined recipient use the offline lab and scan a new assignment?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, false),
+                                    child: const Text('Wait'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(c, true),
+                                    child: const Text('Confirm QR access'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok != true || !mounted) return;
+                          }
                           if (p != plan || p['rev'] != r['rev']) return;
                           await a.send(
                             'approve',
-                            "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}",
+                            "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
                           );
                         },
                 ),
@@ -492,6 +630,13 @@ class WaterLab extends StatelessWidget {
         s = w['samples'] as Json,
         host = app.role == 0,
         done = w['done'] == true;
+    final odd = s.keys
+        .where((k) => s.values.where((x) => x == s[k]).length == 1)
+        .firstOrNull;
+    final missing = [
+      for (int i = 1; i <= 6; i++)
+        if (!s.containsKey('$i')) i,
+    ];
     final conflict = s.length == 6 && s.values.toSet().length > 1;
     final tr = app.tr;
     final sites = [
@@ -531,11 +676,11 @@ class WaterLab extends StatelessWidget {
                 color: mint,
               )
             else if (conflict) ...[
-              title(tr('One map disagrees', 'एक नक्शा अलग है'), size: 24),
+              title(tr('One survey disagrees', 'एक नक्शा अलग है'), size: 24),
               copy(
                 tr(
-                  'Five surveys point to one site. Recalibrate Team 5 and keep five readings.',
-                  'पाँच संकेत एक जगह दिखाते हैं। टीम 5 दोबारा जाँच करे।',
+                  'Five surveys point to one site. Recalibrate Team $odd and keep five readings.',
+                  'पाँच संकेत एक जगह दिखाते हैं। टीम $odd दोबारा जाँच करे।',
                 ),
               ),
               if (host)
@@ -564,7 +709,10 @@ class WaterLab extends StatelessWidget {
             ] else
               copy(
                 w['round'] == 1
-                    ? tr('Repeat the runoff map.', 'प्रवाह फिर जाँचें।')
+                    ? tr(
+                        'Repeat survey ${missing.firstOrNull}.',
+                        'फिर जाँचें: ${missing.firstOrNull}',
+                      )
                     : tr(
                         'Join with the room code or run a survey together on this screen.',
                         'कोड से जुड़ें या इसी स्क्रीन पर जाँच करें।',
@@ -572,6 +720,7 @@ class WaterLab extends StatelessWidget {
               ),
             copy('${w["count"]} · ${tr("predictions", "अनुमान")}'),
             if (host) endButton(context, app),
+            if (host) timeline(app),
           ]),
         ),
         gap,

@@ -6,6 +6,10 @@ export 'team_speech.dart';
 
 typedef Json = Map<String, dynamic>;
 
+/// Bind a review to its observed availability and exact proposed allocation.
+String approvalStamp(Json p) =>
+    "${p['signalKey'] ?? ''}:${(p['moves'] as List? ?? []).map((m) => "${m['id']}>${m['owner']}").join(',')}";
+
 enum World {
   mercury(
     'Mercury',

@@ -73,6 +73,12 @@ class Lobby extends StatelessWidget {
         small,
         actions([
           action(
+            tr('Judge Mode', 'निर्णायक मोड'),
+            () => app.go('judge'),
+            tint: mint,
+            icon: Icons.play_circle_outline,
+          ),
+          action(
             'Mission Blackout',
             app.blackout,
             icon: Icons.bolt_rounded,

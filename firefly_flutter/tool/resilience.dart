@@ -91,14 +91,18 @@ Future<void> main(List<String> args) async {
         }
         final before = (await cmd(r, 'snapshot'))['water'];
         check(
-          before['samples']['1'] != before['samples']['5'] &&
+          (before['samples'] as Json).values.toSet().length == 2 &&
               before['source'] == null,
           'Conflict hides answer',
         );
-        await cmd(r, 'recheck');
-        final after = (await cmd(r, 'sample', '5'))['water'];
+        final repeat = await cmd(r, 'recheck');
+        final i = [
+          for (int j = 1; j <= 6; j++)
+            if (repeat['water']['samples']['$j'] == null) j,
+        ].single;
+        final after = (await cmd(r, 'sample', '$i'))['water'];
         check(
-          after['samples']['1'] == after['samples']['5'],
+          (after['samples'] as Json).values.toSet().length == 1,
           'Retest resolved conflict',
         );
         check(

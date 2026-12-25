@@ -9,11 +9,26 @@ class Coach {
   final bool solo;
   final Set<int> away;
   final Set<int> joined;
+  static Set<int> silent(Json data) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return {
+      for (final e in (data['leases'] as Json? ?? {}).entries)
+        if (now - (e.value as int) > 18000) int.parse(e.key),
+    };
+  }
+
+  final Set<int> quiet, flags;
+  final int deadline;
+  String get signalKey => (quiet.toList()..sort()).join('.');
+  Set<int> get blocked => {...quiet, ...flags, ...away, support};
   final int support;
   final FocusArea focus;
   final List<int> votes;
   Coach(Json data)
     : evidence = Evidence(data['tasks']),
+      quiet = silent(data),
+      flags = Set<int>.from(data['flags'] ?? []),
+      deadline = data['deadline'] ?? 0,
       support = data['support'] ?? 0,
       solo = data['solo'],
       away = Set<int>.from(data['away'] ?? []),
@@ -228,43 +243,89 @@ class Coach {
         result['button'] = 'Restore teams';
         return result;
       }
-      final excluded = {...away, ...ids};
+      final excluded = {...blocked, ...ids};
       final available = [
         for (int i = 1; i <= size; i++)
-          if (!excluded.contains(i) && i != support) i,
+          if (!excluded.contains(i)) i,
       ];
       if (available.isEmpty) {
         throw const FormatException(
-          'Keep one team available for new work. Check the protected team.',
+          'No eligible replacement. Wait for a signal or confirm another device before transferring.',
         );
       }
       if (ids.every(away.contains)) {
         throw const FormatException('Those devices have already been covered.');
       }
-      final load = {
+      final jobs = pending.where((t) => ids.contains(t['owner'])).toList();
+      final base = {
         for (final i in available)
           i: pending.where((t) => t['owner'] == i).length,
       };
-      for (final task in pending.where((t) => ids.contains(t['owner']))) {
-        int score(int i) =>
-            load[i]! * 4 +
-            (joined.contains(i) ? 0 : 2) +
-            (i.isOdd == (task['kind'] == 'gravity') ? 0 : 1);
-        available.sort(
-          (a, b) => score(a) == score(b)
-              ? a.compareTo(b)
-              : score(a).compareTo(score(b)),
-        );
-        final owner = available.first;
-        final jobs = load[owner]!;
+      final urgent =
+          deadline > 0 &&
+          deadline - DateTime.now().millisecondsSinceEpoch <= 60000;
+      final options = <Json>[];
+      for (final mode in ['Balance', 'Instrument match', 'Connected first']) {
+        final loads = {...base};
+        final owners = <int>[];
+        int qr = 0, change = 0;
+        for (final task in jobs) {
+          int cost(int i) =>
+              loads[i]! * (mode == 'Balance' ? 8 : 3) +
+              (joined.contains(i)
+                  ? 0
+                  : mode == 'Connected first'
+                  ? 100
+                  : 2) +
+              (i.isOdd == (task['kind'] == 'gravity')
+                  ? 0
+                  : mode == 'Instrument match'
+                  ? 9
+                  : 1);
+          final order = [...available]
+            ..sort(
+              (a, b) => cost(a) == cost(b)
+                  ? a.compareTo(b)
+                  : cost(a).compareTo(cost(b)),
+            );
+          final k = order.first;
+          owners.add(k);
+          loads[k] = loads[k]! + 1;
+          if (!joined.contains(k)) qr++;
+          if (k.isOdd != (task['kind'] == 'gravity')) change++;
+        }
+        final peak = loads.values.reduce(max);
+        final score =
+            qr * (urgent ? 100 : 8) +
+            peak * 4 +
+            change * 2 +
+            loads.values.fold<int>(0, (s, x) => s + x * x);
+        options.add({
+          'name': mode,
+          'owners': owners,
+          'peak': peak,
+          'qr': qr,
+          'switches': change,
+          'score': score,
+        });
+      }
+      final best = options.reduce((a, b) => a['score'] <= b['score'] ? a : b);
+      result['options'] = options;
+      result['strategy'] = best['name'];
+      result['signalKey'] = signalKey;
+      final load = {...base};
+      for (int j = 0; j < jobs.length; j++) {
+        final task = jobs[j];
+        final owner = best['owners'][j] as int;
+        final prior = load[owner]!;
         final status = joined.contains(owner)
             ? 'joined'
             : 'needs an offline QR';
         final fit = owner.isOdd == (task['kind'] == 'gravity')
             ? ' · same instrument'
             : '';
-        steps.add('Team $owner · $status · $jobs open before transfer$fit');
-        load[owner] = jobs + 1;
+        steps.add('Team $owner · $status · $prior open before transfer$fit');
+        load[owner] = prior + 1;
         moves.add({'id': task['id'], 'owner': owner});
         steps.add('${lab(task)}   ·   Team ${task['owner']} → $owner');
       }
@@ -356,6 +417,11 @@ class Coach {
     candidates.sort((a, b) => (a['since'] as int).compareTo(b['since']));
     final t = candidates.first;
     final owner = t['owner'] as int;
+    if (!evidence.tasks.any(
+      (t) => t['id'] != owner && !blocked.contains(t['id']),
+    )) {
+      return null;
+    }
     final idle = (now - (t['since'] as int)) ~/ 1000;
     return {
       ...plan('recover', [owner], 'auto'),

@@ -31,7 +31,7 @@
   <div class="orbit"></div><b>FIREFLY &nbsp; / &nbsp; SCIENCE LAB</b>
   <h1>Mystery Planet</h1>
   <p id="brief">Fifty students. Ten shared phones. Can your class find its planet with just one internet connection?</p>
-  <nav id="route" aria-label="Start a mission"><a href="?demo=live">Live Blackout</a><a href="?demo=blackout">60s simulation</a><a href="?demo=water">The Last Drop</a></nav>
+  <nav id="route" aria-label="Start a mission"><a href="?demo=judge">Judge Mode</a><a href="?demo=live">Live Blackout</a><a href="?demo=blackout">60s simulation</a><a href="?demo=water">The Last Drop</a></nav>
   <progress aria-label="Loading stages" value="1" max="4"></progress>
   <span id="stage" role="status">Loading the classroom…</span>
   <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
@@ -42,6 +42,12 @@
 <script>
   const mode=new URLSearchParams(location.search).get('demo');
   if(location.search)document.querySelector('#route').hidden=true;
+  if(mode==='judge'){
+    document.querySelector('#start h1').textContent='Rescue a classroom';
+    document.querySelector('#brief').textContent='One phone has failed. Choose your setup while the room loads.';
+    document.querySelector('#route').hidden=false;
+    document.querySelector('#route').innerHTML='<a href="?demo=1">One screen</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
+  }
   if(['live','water','hybrid'].includes(mode)){
     document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];
     document.querySelector('#brief').textContent='Opening a six-team room. Ask students to open Firefly and choose Join a team.';

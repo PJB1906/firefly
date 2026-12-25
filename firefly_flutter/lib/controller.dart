@@ -94,6 +94,10 @@ class Flight extends ChangeNotifier {
     saved = await Local.read('room') != null;
     notifyListeners();
     final demo = Uri.base.queryParameters['demo'];
+    if (demo == 'judge') {
+      go('judge');
+      return;
+    }
     if (demo == 'live' || demo == 'water' || demo == 'hybrid') {
       await mission(demo!);
       return;

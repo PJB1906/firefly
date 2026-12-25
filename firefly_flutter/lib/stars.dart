@@ -316,6 +316,7 @@ class Intervention extends StatelessWidget {
                 plan['intent'],
                 plan['topic'],
                 plan['teams'].join(','),
+                approvalStamp(plan),
               ].join('|'),
             );
           }, icon: Icons.task_alt),

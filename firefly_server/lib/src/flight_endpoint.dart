@@ -57,6 +57,7 @@ class FlightEndpoint extends Endpoint {
         'water': <String, dynamic>{
           'samples': <String, dynamic>{},
           'round': 0,
+          'fault': 1 + random.nextInt(6),
           'source': random.nextInt(3),
           'votes': <String, dynamic>{},
           'done': false,
@@ -216,6 +217,68 @@ class FlightEndpoint extends Endpoint {
       final role = _role(room, data, key);
       if (role == null || role < 0) return 'Session expired. Join again.';
       final tasks = (data['tasks'] as List).cast<Json>();
+      if (action == 'role') {
+        final f = payload.split('.');
+        if (f.length != 3 || data['claim'] != null || data['water'] != null) {
+          return 'Round closed.';
+        }
+        final team = int.tryParse(f[0]) ?? 0,
+            step = int.tryParse(f[1]) ?? -1,
+            answer = int.tryParse(f[2]) ?? -1;
+        if (team < 1 || team > tasks.length || (role != 0 && role != team)) {
+          return 'Choose your own team.';
+        }
+        final roles = (data['roles'] ??= <String, dynamic>{}) as Json;
+        final job = tasks[team - 1];
+        if (step != (roles['$team'] ?? 0) || step >= 5) {
+          return 'Pass the phone to the next role.';
+        }
+        if (job['status'] != 'accepted') {
+          return 'Verify the original experiment first.';
+        }
+        final truth = [
+          0,
+          job['kind'] == 'gravity' ? 1 : 0,
+          job['reading'],
+          1,
+          0,
+        ];
+        if (truth[step] != answer) {
+          return 'Compare your answer with the verified observation. Try again.';
+        }
+        roles['$team'] = step + 1;
+        return null;
+      }
+      if (action == 'control') {
+        if (role != 0 || data['claim'] != null || data['water'] != null) {
+          return 'Teacher only.';
+        }
+        final parts = payload.split('|');
+        if (parts.length != 5 || int.tryParse(parts[0]) != room.revision) {
+          return 'Room changed. Review constraints again.';
+        }
+        final flags = parts[1].isEmpty
+            ? <int>[]
+            : parts[1].split(',').map(int.parse).toSet().toList();
+        final protect = int.parse(parts[2]), seconds = int.parse(parts[3]);
+        if (flags.any((i) => i < 1 || i > tasks.length) ||
+            protect < 0 ||
+            protect > tasks.length ||
+            seconds < -1 ||
+            seconds > 3600 ||
+            !['0', '1'].contains(parts[4])) {
+          return 'Check the constraints.';
+        }
+        data['flags'] = flags;
+        data['support'] = protect;
+        data['pilot'] = parts[4] == '1';
+        if (seconds >= 0) {
+          data['deadline'] = seconds == 0
+              ? 0
+              : DateTime.now().millisecondsSinceEpoch + seconds * 1000;
+        }
+        return null;
+      }
       if (data['water'] case final Json w) {
         if (w['done'] == true) return 'Survey finished.';
         final i = int.tryParse(payload) ?? -1;
@@ -227,14 +290,21 @@ class FlightEndpoint extends Endpoint {
             (role == 0 || role == i) &&
             samples['$i'] == null) {
           // Two independent passes per site. One faulty first pass must be rechecked.
-          samples['$i'] = i == 5 && w['round'] == 0
+          samples['$i'] = i == (w['fault'] ?? 5) && w['round'] == 0
               ? (w['source'] + 1) % 3
               : w['source'];
         } else if (action == 'recheck' &&
             role == 0 &&
             samples.length == 6 &&
             w['round'] == 0) {
-          samples.remove('5');
+          final scores = samples.values.toList();
+          final outliers = samples.keys
+              .where((k) => scores.where((x) => x == samples[k]).length == 1)
+              .toList();
+          if (outliers.length != 1) {
+            return 'Insufficient agreement. Keep the investigation open.';
+          }
+          samples.remove(outliers.single);
           w['round'] = 1;
         } else if (action == 'nominate' &&
             samples.length == 6 &&
@@ -366,15 +436,21 @@ class FlightEndpoint extends Endpoint {
       }
       if (action == 'approve') {
         final fields = payload.split('|');
-        if (fields.length != 4 || int.tryParse(fields[0]) != room.revision) {
+        if ((fields.length != 4 && fields.length != 5) ||
+            int.tryParse(fields[0]) != room.revision) {
           return 'The room changed. Review a fresh plan before approving.';
         }
         final coach = Coach(data);
-        final ids = fields.last.isEmpty
+        final ids = fields[3].isEmpty
             ? <int>[]
-            : fields.last.split(',').map(int.parse).toList();
+            : fields[3].split(',').map(int.parse).toList();
         final plan = coach.plan(fields[1], ids, fields[2]);
+        if (fields.length == 5 && fields[4] != approvalStamp(plan)) {
+          return 'Availability or strategy changed. Review the new recipients.';
+        }
         coach.apply(data, plan);
+        data['_event'] =
+            'Approved · ${plan["title"]} · ${plan["strategy"] ?? plan["intent"]}';
         return null;
       }
       if (action == 'reveal') {
@@ -399,21 +475,24 @@ class FlightEndpoint extends Endpoint {
       }
       if (action == 'repeat' || action == 'reassign') {
         final args = payload.split('.');
-        if (args.length != 2) return 'Invalid task.';
+        if (args.length != 2 && args.length != 3) return 'Invalid task.';
         final id = int.parse(args.first);
         if (id < 1 || id > tasks.length) return 'Unknown task.';
         final t = tasks[id - 1];
-        if (t['attempt'] != int.parse(args.last)) {
+        if (t['attempt'] != int.parse(args[1])) {
           return 'Assignment changed. Refresh first.';
         }
         if (action == 'reassign') {
           if (t['status'] == 'accepted') return 'Task already finished.';
-          final away = List<int>.from(data['away'] ?? []);
+          final away = Coach(data).blocked.toList();
           final alternative = Director(
             evidence,
           ).plan(lost: id, exclude: away)['owner'];
           if (alternative == null) {
             return 'Restore a team before moving this task.';
+          }
+          if (args.length == 3 && int.tryParse(args.last) != alternative) {
+            return 'Availability changed. Review again.';
           }
           t['owner'] = alternative;
         }
@@ -422,6 +501,7 @@ class FlightEndpoint extends Endpoint {
           data.remove('offlineVotes');
           if (data['check']?['auto'] == true) data.remove('check');
         }
+        (data['roles'] as Json?)?.remove('$id');
         Coach.rotate(t, t['owner']);
         data['history'].add(
           '${action == 'repeat' ? 'Repeat' : 'Reassigned'} · team ${t['owner']} · attempt ${t['attempt']}',
@@ -429,7 +509,7 @@ class FlightEndpoint extends Endpoint {
         return null;
       }
       return 'Unknown operation.';
-    });
+    }, action);
   }
 
   // Short classroom commands ride the already open WebSocket. Never
@@ -472,6 +552,8 @@ class FlightEndpoint extends Endpoint {
       if (!const {
         'support',
         'sample',
+        'control',
+        'role',
         'recheck',
         'nominate',
         'vote',
@@ -621,8 +703,9 @@ class FlightEndpoint extends Endpoint {
     Session session,
     String code,
     String key,
-    String? Function(Mission, Json) mutate,
-  ) async {
+    String? Function(Mission, Json) mutate, [
+    String op = 'join',
+  ]) async {
     try {
       Mission? committed;
       final result = await session.db.transaction((tx) async {
@@ -631,6 +714,33 @@ class FlightEndpoint extends Endpoint {
         final data = jsonDecode(room.state) as Json;
         final problem = mutate(room, data);
         if (problem != null) return _error(problem);
+        if (jsonEncode(data) != room.state) {
+          final events = (data['events'] ??= <dynamic>[]) as List;
+          events.add({
+            's':
+                (DateTime.now().millisecondsSinceEpoch -
+                    (data['started'] as int)) ~/
+                1000,
+            'r': room.revision + 1,
+            'text':
+                data.remove('_event') ??
+                switch (op) {
+                  'join' => 'Team joined',
+                  'role' => 'Role check passed',
+                  'control' || 'support' => 'Teacher updated constraints',
+                  'report' => data['history'].last,
+                  'vote' => 'Team prediction',
+                  'record' => 'Teacher recorded prediction',
+                  'exit' => 'Exit response',
+                  'reveal' => 'Class reveal',
+                  'recheck' => 'Disputed survey reopened',
+                  'sample' => 'Survey received',
+                  'nominate' => 'Investigation vote',
+                  _ => op,
+                },
+          });
+          if (events.length > 120) events.removeAt(0);
+        }
         final encoded = jsonEncode(data);
         if (encoded != room.state) {
           room.state = encoded;
@@ -722,6 +832,10 @@ class FlightEndpoint extends Endpoint {
         },
       'lit': Participation(data).lit.toList()..sort(),
       if (role == 0) ...{
+        'events': data['events'] ?? [],
+        'flags': data['flags'] ?? [],
+        'pilot': data['pilot'] ?? false,
+        'deadline': data['deadline'] ?? 0,
         'support': data['support'] ?? 0,
         'intervention': coach.intervention(
           data,
@@ -746,6 +860,7 @@ class FlightEndpoint extends Endpoint {
       'answers': {
         if (data['answers']['$role'] != null) '$role': data['answers']['$role'],
       },
+      'roles': data['roles'] ?? {},
       'rev': room.revision,
       'role': role,
       'key': key,

@@ -170,6 +170,7 @@ class _DirectorDeskState extends State<DirectorDesk>
         current['intent'],
         current['topic'],
         (current['teams'] as List).join(','),
+        approvalStamp(current),
       ].join('|'),
       'transcribe' => '$language:${base64Encode(clip!)}',
       _ => '${free ? 'free' : 'local'}:$text',

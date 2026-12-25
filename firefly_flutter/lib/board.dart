@@ -36,12 +36,18 @@ class _BoardState extends State<Board> {
 
   Future<void> change(Json task, String actionName) async {
     final id = task['id'];
+    final route = Director(Evidence(app.tasks)).plan(
+      lost: id,
+      exclude: [
+        ...List<int>.from(room['away'] ?? []),
+        ...app.quiet,
+        ...List<int>.from(room['flags'] ?? []),
+        room['support'] ?? 0,
+      ],
+    );
     final message = actionName == 'repeat'
         ? 'Start another attempt for team ${task['owner']}? The current reading will be replaced.'
-        : Director(Evidence(app.tasks)).plan(
-            lost: id,
-            exclude: List<int>.from(room['away'] ?? []),
-          )['message'];
+        : route['message'];
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -59,7 +65,12 @@ class _BoardState extends State<Board> {
         ],
       ),
     );
-    if (ok == true) await app.send(actionName, '$id.${task['attempt']}');
+    if (ok == true && (actionName != 'reassign' || route['owner'] != null)) {
+      await app.send(
+        actionName,
+        "$id.${task['attempt']}${actionName == 'reassign' ? ".${route['owner']}" : ""}",
+      );
+    }
   }
 
   Widget taskCard(Json task) {
@@ -370,6 +381,23 @@ class _BoardState extends State<Board> {
             'Unavailable teams · ${(room['away'] as List).join(', ')}',
             color: gold,
           ),
+        ],
+        if (!app.solo && app.drill == null) ...[
+          small,
+          actions([
+            if (host || spectator)
+              action(
+                'Mission theatre',
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const Theatre()),
+                ),
+                secondary: true,
+                icon: Icons.fullscreen,
+              ),
+          ]),
+          if (!spectator) ...[small, CrewLab(app)],
+          if (host) ...[small, timeline(app)],
         ],
         if (host && !app.solo) ...[
           gap,
@@ -687,7 +715,10 @@ class _DiscoveryState extends State<Discovery> {
             ],
             gap,
             actions([
-              if (!app.solo && app.role == 0) endButton(context, app),
+              if (!app.solo && app.role == 0) ...[
+                timeline(app),
+                endButton(context, app),
+              ],
               if (app.solo)
                 action('Play again', () => app.launch(), icon: Icons.replay),
               action(

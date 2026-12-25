@@ -16,6 +16,22 @@ class _ShowcaseState extends State<Showcase>
   final watches = <StreamSubscription<String>>[];
   final screens = <int, Json>{};
   final sent = Stopwatch();
+  Timer? presence;
+  Future<void> keepAlive() async {
+    // Both students share this screen. Keep both leases alive while a judge reads.
+    if (!mounted || exiting || failed) return;
+    try {
+      await Future.wait([
+        for (final role in [1, 2])
+          client.flight
+              .command(host['code'], screens[role]!['key'], 'pulse', '')
+              .timeout(const Duration(seconds: 5)),
+      ]);
+    } catch (_) {
+      // The next heartbeat can recover. The server still checks eligibility.
+    }
+  }
+
   bool busy = false, failed = false, finished = false, exiting = false;
   int frame = 0;
   int? measured;
@@ -81,6 +97,10 @@ class _ShowcaseState extends State<Showcase>
               ),
         );
       }
+      presence = Timer.periodic(
+        const Duration(seconds: 6),
+        (_) => unawaited(keepAlive()),
+      );
       pendulum.duration = Duration(
         seconds: Packet.decode(screens[1]!['tasks'][0]['ticket'])['signal'],
       );
@@ -105,6 +125,7 @@ class _ShowcaseState extends State<Showcase>
   @override
   void dispose() {
     exiting = true;
+    presence?.cancel();
     pendulum.dispose();
     for (final s in watches) {
       unawaited(s.cancel());
@@ -251,7 +272,11 @@ class _ShowcaseState extends State<Showcase>
           actions([
             action(
               'Approve handoff',
-              () => run(0, 'approve', "${proposal!['rev']}|recover|auto|2"),
+              () => run(
+                0,
+                'approve',
+                "${proposal!['rev']}|recover|auto|2|${approvalStamp(proposal!)}",
+              ),
             ),
             TextButton(
               onPressed: () => setState(() => proposal = null),
@@ -508,6 +533,22 @@ class _ShowcaseState extends State<Showcase>
         small,
         copy(
           'Try both roles here. For separate devices, host a class from home.',
+        ),
+        gap,
+        progressGuide(
+          e.ready
+              ? 4
+              : (host['away'] as List).isNotEmpty
+              ? 3
+              : e.accepted.isEmpty
+              ? 1
+              : 2,
+          () {
+            widget.app.go('judge');
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (widget.app.page == 'judge') widget.app.go('showcase');
+            });
+          },
         ),
         gap,
         if (error != null) copy(error!, color: gold),
