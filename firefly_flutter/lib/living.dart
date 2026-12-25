@@ -230,8 +230,9 @@ String planStatus(Json? previous, Json room, bool replanning) {
     return 'Handoff approved · watching for replacement readings';
   }
   if (replanning) return 'Rechecked after conditions changed';
-  if (previous?['intent'] == 'recover')
+  if (previous?['intent'] == 'recover') {
     return 'Handoff withdrawn · signal or constraints changed';
+  }
   return 'Room updated · monitoring the next observation';
 }
 
