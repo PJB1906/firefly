@@ -251,13 +251,20 @@ class Scene extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (!app.bright) ...[
-          Image.asset(
-            'assets/horizon.png',
-            fit: BoxFit.cover,
-            alignment: const Alignment(.56, 0),
+          RepaintBoundary(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/horizon.png',
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(.56, 0),
+                ),
+                const ColoredBox(color: Color(0xe1071026)),
+              ],
+            ),
           ),
-          const ColoredBox(color: Color(0xe1071026)),
-          const Motes(),
+          if (app.page != 'board' && app.page != 'showcase') const Motes(),
         ],
         SafeArea(
           child: Column(

@@ -1,5 +1,37 @@
 # Firefly verification
 
+## Version 1.3.0 · Hindi review and live updates
+
+### How the classroom behaved
+
+- Android build 6 joined a Chrome teacher room on Serverpod Cloud. The eight-second reading arrived, the director flagged the delayed sector and the teacher confirmed a handoff. The original reading survived. Team 1 reported a moving moon. A wrong vote brought the new question into view. A teacher-recorded vote lit the second star. Both devices showed Mars. The teacher received one correct Mercury exit answer from the phone.
+- Three uses of the same fictional Hindi utterance identified Team 2 without editing. These covered Hindi and bilingual settings, including the Chrome microphone simulation. Gnani returned “टीम दो का फ़ोन बंद है” at the start of the instruction. Free OpenRouter inspected workload, proposed a handoff, and the teacher approved. These are repeated trials of one recording. Accuracy across new voices, dialects and classroom noise is unknown.
+- The [narrated film](https://github.com/PJB1906/firefly/releases/download/v1.3.0/Firefly-Demo.mp4) uses connected teacher and team sessions and a separate browser with its network disabled for the offline lab. The two QR scans used simulated camera feeds. The earlier physical two-camera check is in the 1.2 notes below.
+- Both two-screen judge paths, the solo retry, the direct judge link and the pilot CSV export passed. The 18-check cloud simulation used ten software teams and fifty predictions. No participating pupils or measured learning gains are claimed.
+- Local validation passed 22 server tests, 8 Flutter tests, formatting and static analysis. The last server-only correction makes the activity log show a resolved vote even if no team answered the optional question.
+
+### Timing a vote
+
+Two separate Chrome contexts run on one laptop. The student alternates between a contradictory prediction and the right answer. A teacher-side observer checks for a new matching Flutter accessibility label and records the next animation frame. The timer starts at the student’s pointer-down event. This includes input handling and the server round trip. It does not measure physical display scanout. The older 1.2 polling measurement below uses a different method.
+
+| Live measurement | Result |
+| --- | --- |
+| Command to teacher stream, two Dart clients | 20/20 below 1 s, median 434.5 ms, range 404–549 ms |
+| Student pointer to teacher frame, first completed run | 20/20 below 1 s, median 513.5 ms, range 460–711 ms |
+| Browser run overlapping a server rollout | 19 updates in 466–557 ms, last observation timed out after 9.5 s |
+| Fresh room after the final rollout | 20/20 below 1 s, median 519.5 ms, range 463–566 ms |
+
+The final run verified the resolved activity message. It measured 539 ms and 593 ms for reports, 469 ms for the handoff and 541 ms to start the reveal. The first completed browser run measured 563 ms and 677 ms for the two reports, 592 ms for the handoff and 861 ms to start the reveal. These separate checkpoints poll for the expected accessibility state. A cold room join took 1,683 ms in that run and 566 ms in the film capture. Network startup, interrupted connections and cloud rollouts can exceed one second. Keep sessions connected and avoid deploying during a lesson.
+
+To reproduce, use Chrome and install Playwright in a local Node environment. Run the following in PowerShell at the workspace root. The browser check creates and closes a disposable classroom. The stream script requires Dart dependencies.
+
+```powershell
+npm install --no-save --package-lock=false playwright
+$env:LIVE = '1'
+node tool/latency.cjs
+dart run firefly_flutter/tool/speed.dart --cloud
+```
+
 ## Version 1.2.0 · Final Constellation
 
 The classroom simulation passed all 18 checks both locally and on Serverpod Cloud. It tests ten software teams, private team choices, two teacher-recorded predictions, a blocked premature reveal, the exit check and immediate deletion. The [pilot protocol](pilot.md) is for a future teacher-led session. No results from actual pupils are claimed.

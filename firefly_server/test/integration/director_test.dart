@@ -9,6 +9,25 @@ import 'package:test/test.dart';
 import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
+  test('Spoken numbers attach to teams, never to observations', () {
+    expect(TeamSpeech.numbers('टीम दो का फ़ोन 5 सेकंड से बंद है।'), [2]);
+    expect(TeamSpeech.numbers('टीम नंबर २ का मोबाइल खराब है'), [2]);
+    expect(TeamSpeech.numbers('Team three and five lost 2 phones'), [3, 5]);
+    expect(TeamSpeech.numbers('टीम दस और ७'), [10, 7]);
+    for (final raw in [
+      '32 का फ़ोन बंद है',
+      'टीम तीन दो का फोन बंद है',
+      'टीम 32 ऑफलाइन है',
+      'बत्तीस का फ़ोन बंद है',
+    ]) {
+      expect(TeamSpeech.needsTeam(raw, 2), isTrue);
+      final confirmed = TeamSpeech.specify(raw, 2);
+      expect(TeamSpeech.numbers(confirmed), [2]);
+      expect(TeamSpeech.needsTeam(confirmed, 2), isFalse);
+    }
+    expect(TeamSpeech.needsTeam('Explain the second reading', 2), isFalse);
+  });
+
   test(
     'Delayed work prompts a reversible suggestion and rechecks new evidence',
     () {
@@ -204,6 +223,13 @@ void main() {
         final blob = latin1.decode(req.bodyBytes);
         expect(blob, contains('prisma-v3.0'));
         expect(blob, contains('teacher.wav'));
+        expect(blob, contains('verbatim'));
+        expect(blob, contains('hi-IN,en-IN'));
+        expect(blob, contains('keyterms'));
+        expect(
+          utf8.decode(req.bodyBytes, allowMalformed: true),
+          contains('टीम दो'),
+        );
         return http.Response(
           '{"success":true,"transcript":"Team 2 lost power"}',
           200,
@@ -306,6 +332,8 @@ void main() {
         final fixed = await cmd(team, 'vote', '1');
         expect(fixed['check']['resolved'], true);
         expect(fixed['planet'], isNull);
+        final after = await cmd(h, 'snapshot', '');
+        expect(after['tracking'][0]['status'], startsWith('Resolved'));
       },
     );
     test(

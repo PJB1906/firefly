@@ -36,3 +36,10 @@ The base app works without either credential. To enable a provider in your own p
 Each running server process allows up to twenty model plans and twenty voice requests per UTC day, with four plans and five clips per room. Restarts and multiple instances affect these soft limits. Use provider-side spending limits as well.
 
 [Gnani Prisma transcription](https://docs.gnani.ai/api/STT/speech-to-text) receives only short teacher recordings after an explicit send. The app buffers audio in memory, uses mono PCM16 at 16 kHz, and packages it as WAV on the server. Clips and transcripts are excluded from stored room state. Editing the transcript does not send it to OpenRouter unless the teacher separately chooses that service and requests a plan. External providers may process submitted data under their own terms. Use synthetic scenarios, avoid names and keep student voices out of the recording. Teacher instructions and cloud speech need a network connection. Existing offline QR labs work independently.
+
+
+### Hindi voice and teacher review
+
+Choose **हिन्दी** for Hindi, **English** for Indian English, or **Auto** for the bilingual setting. Try “टीम दो का फ़ोन बंद है। अब उनका काम कौन करेगा?” Firefly requests verbatim text and supplies the current class’s numbered team names as recognition hints. A classroom with two teams supplies two numbered names in each language. These hints contain no student names.
+
+The review screen keeps the transcript visible. Check the affected team before requesting a plan. An unclear device instruction such as “32 का फ़ोन बंद है” requires a team selection or an edit. Firefly never silently maps 32 to Team 2. An in-range wrong number can still occur. If the model proposes a different set of teams, the server rejects the proposal. The teacher has the final decision.

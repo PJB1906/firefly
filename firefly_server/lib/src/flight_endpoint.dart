@@ -132,7 +132,14 @@ class FlightEndpoint extends Endpoint {
       try {
         if (action == 'transcribe') {
           return jsonEncode({
-            'transcript': await services.transcribe(code, payload),
+            'transcript': await services.transcribe(
+              code,
+              payload.substring(payload.indexOf(':') + 1),
+              teams: data['teams'],
+              language: payload.contains(':')
+                  ? payload.split(':').first
+                  : 'both',
+            ),
           });
         }
         if (payload.length > 220 ||
@@ -366,6 +373,24 @@ class FlightEndpoint extends Endpoint {
         return;
       }
       final action = frame.substring(head + 1, tail);
+      // Open the connection while the team is typing. This lobby channel
+      // can only perform a single normal, fully validated join.
+      if (code.isEmpty && key.isEmpty) {
+        final fields = frame.substring(tail + 1).split('.');
+        if (action != 'join' ||
+            fields.length != 3 ||
+            fields.first.length != 7) {
+          return;
+        }
+        final result = await join(
+          session,
+          fields.first,
+          int.tryParse(fields[1]) ?? -1,
+          fields.last,
+        );
+        yield '${frame.substring(0, head)}|$result';
+        return;
+      }
       if (!const {
         'vote',
         'exit',
@@ -391,8 +416,9 @@ class FlightEndpoint extends Endpoint {
     }
   }
 
-  // Publish a revision only, after commit. Subscribers always re-authorize
-  // against a fresh row and build a private projection for their capability.
+  // In-process subscribers can use the exact committed row. Never publish
+  // this private object on the message bus. Remote workers get revisions only.
+  static final _listeners = <String, Set<void Function(Mission)>>{};
   Future<void> _notify(Session s, String code, int revision) async {
     try {
       await s.messages.postMessage(
@@ -410,17 +436,23 @@ class FlightEndpoint extends Endpoint {
   Stream<String> watch(Session session, String code, String key, int revision) {
     late final StreamController<String> out;
     StreamSubscription<RoomPulse>? pulses;
+    Mission? pending;
     Timer? catchUp;
     var last = -1, reading = false, dirty = false, stopped = false;
     String? alert;
     Future<void> sync() async {
       dirty = true;
-      if (reading || stopped) return;
+      if (reading || stopped || out.isClosed) return;
       reading = true;
       try {
         while (dirty && !stopped) {
           dirty = false;
-          final room = await _lookup(session, code);
+          final latest = pending;
+          pending = null;
+          final room =
+              latest != null && latest.expires.isAfter(DateTime.now().toUtc())
+              ? latest
+              : await _lookup(session, code);
           if (stopped) return;
           if (room == null) {
             out.add(_error('Class ended or expired.'));
@@ -440,7 +472,8 @@ class FlightEndpoint extends Endpoint {
                 ).intervention(data, DateTime.now().millisecondsSinceEpoch)
               : null;
           final marker = next?['title'] as String?;
-          if (room.revision > last || marker != alert) {
+          if (room.revision > last ||
+              (room.revision == last && marker != alert)) {
             last = room.revision;
             alert = marker;
             out.add(_view(session, room, data, key));
@@ -456,9 +489,20 @@ class FlightEndpoint extends Endpoint {
       }
     }
 
+    void receive(Mission row) {
+      if (stopped ||
+          row.revision <= last ||
+          row.revision <= (pending?.revision ?? -1)) {
+        return;
+      }
+      pending = row;
+      unawaited(sync());
+    }
+
     out = StreamController<String>(
       onListen: () {
         // Subscribe before the first read to cover a concurrent join or vote.
+        (_listeners[code] ??= {}).add(receive);
         pulses = session.messages
             .createStream<RoomPulse>('mission:$code')
             .listen((p) {
@@ -472,6 +516,8 @@ class FlightEndpoint extends Endpoint {
       },
       onCancel: () async {
         stopped = true;
+        _listeners[code]?.remove(receive);
+        if (_listeners[code]?.isEmpty == true) _listeners.remove(code);
         catchUp?.cancel();
         await pulses?.cancel();
       },
@@ -496,7 +542,7 @@ class FlightEndpoint extends Endpoint {
     String? Function(Mission, Json) mutate,
   ) async {
     try {
-      int? committed;
+      Mission? committed;
       final result = await session.db.transaction((tx) async {
         final room = await _lookup(session, code, tx);
         if (room == null) return _error('Room unavailable or expired.');
@@ -508,11 +554,18 @@ class FlightEndpoint extends Endpoint {
           room.state = encoded;
           room.revision++;
           await Mission.db.updateRow(session, room, transaction: tx);
-          committed = room.revision;
+          committed = room;
         }
         return _view(session, room, data, key);
       });
-      if (committed != null) await _notify(session, code, committed!);
+      final row = committed;
+      if (row != null) {
+        for (final notify
+            in _listeners[code]?.toList() ?? <void Function(Mission)>[]) {
+          notify(row);
+        }
+        await _notify(session, code, row.revision);
+      }
       return result;
     } on FormatException {
       return _error('Check the packet and scan again.');

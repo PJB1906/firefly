@@ -16,15 +16,17 @@ class FinalConstellation extends StatelessWidget {
       Semantics(
         label:
             '${round.summary}. ${round.missing.isEmpty ? 'All active teams in' : 'Waiting for teams ${round.missing.join(', ')}'}',
-        child: TweenAnimationBuilder<double>(
-          key: ValueKey(round.lit.join('.')),
-          duration: Duration(milliseconds: still ? 0 : 860),
-          curve: Curves.easeOutCubic,
-          tween: Tween(begin: 0, end: 1),
-          builder: (context, v, _) => SizedBox(
-            width: double.infinity,
-            height: compact ? 98 : 136,
-            child: CustomPaint(painter: _StarPath(round, v, false)),
+        child: RepaintBoundary(
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(round.lit.join('.')),
+            duration: Duration(milliseconds: still ? 0 : 860),
+            curve: Curves.easeOutCubic,
+            tween: Tween(begin: 0, end: 1),
+            builder: (context, v, _) => SizedBox(
+              width: double.infinity,
+              height: compact ? 98 : 136,
+              child: CustomPaint(painter: _StarPath(round, v, false)),
+            ),
           ),
         ),
       ),

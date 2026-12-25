@@ -107,13 +107,23 @@ class Firefly extends ConsumerWidget {
                       ),
                       transitionBuilder: (w, a) =>
                           FadeTransition(opacity: a, child: w),
-                      child: KeyedSubtree(
-                        key: ValueKey('${app.page}-${app.room['planet']}'),
-                        child: screen,
+                      child: AbsorbPointer(
+                        absorbing: app.busy,
+                        child: KeyedSubtree(
+                          key: ValueKey('${app.page}-${app.room['planet']}'),
+                          child: screen,
+                        ),
                       ),
                     ),
                   ),
-                  if (app.busy)
+                  if (app.busy && app.page == 'board')
+                    const Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(minHeight: 3),
+                    ),
+                  if (app.busy && app.page != 'board')
                     const Positioned.fill(
                       child: ColoredBox(
                         color: Color(0x99061021),

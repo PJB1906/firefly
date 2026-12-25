@@ -145,7 +145,7 @@ class Lobby extends StatelessWidget {
           Icons.play_circle_outline_rounded,
           ice,
           tr('Watch the film', 'फ़िल्म देखें'),
-          tr('100 seconds · MP4', '100 सेकंड · MP4'),
+          tr('Narrated tour · MP4', 'आवाज़ के साथ · MP4'),
           'film',
         ),
         entry(
@@ -464,9 +464,11 @@ class Join extends StatefulWidget {
 
 class _JoinState extends State<Join> {
   int team = 1;
+  final entry = CommandLink(client, '', '');
   final code = TextEditingController();
   @override
   void dispose() {
+    entry.close();
     code.dispose();
     super.dispose();
   }
@@ -477,7 +479,7 @@ class _JoinState extends State<Join> {
       notice('Enter the seven-character room code.');
       return;
     }
-    widget.app.join(pin, team);
+    widget.app.join(pin, team, entry);
   }
 
   @override

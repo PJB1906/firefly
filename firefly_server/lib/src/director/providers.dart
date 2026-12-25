@@ -244,6 +244,14 @@ class Providers {
     String input,
     bool online,
   ) async {
+    final requested = coach.interpret(input);
+    final ids = List<int>.from(requested['teams']);
+    if (['recover', 'restore'].contains(requested['intent']) &&
+        (ids.isEmpty || ids.any((i) => i < 1 || i > coach.size))) {
+      throw FormatException(
+        'Confirm a team from 1 to ${coach.size} before requesting a handoff.',
+      );
+    }
     String? reason;
     if (online) {
       if (!router) {
@@ -307,7 +315,17 @@ class Providers {
     return out;
   }
 
-  Future<String> transcribe(String code, String encoded) async {
+  Future<String> transcribe(
+    String code,
+    String encoded, {
+    int teams = 10,
+    String language = 'both',
+  }) async {
+    if (!const {'both', 'hi', 'en'}.contains(language) ||
+        teams < 2 ||
+        teams > 10) {
+      throw const FormatException('Unknown speech configuration.');
+    }
     if (!voice) {
       throw const FormatException(
         'Gnani is not configured. Type your request instead.',
@@ -329,8 +347,25 @@ class Providers {
             ..headers['X-API-Key-ID'] = voiceKey!
             ..fields.addAll({
               'model': 'prisma-v3.0',
-              'language_code': 'indic-auto',
-              'format': 'transcribe',
+              'language_code': switch (language) {
+                'hi' => 'hi-IN',
+                'en' => 'en-IN',
+                _ => 'hi-IN,en-IN',
+              },
+              'format': 'verbatim',
+              'topic':
+                  'A teacher names numbered student teams in a classroom science experiment. The teacher may speak Hindi, English, or both.',
+              'keyterms': jsonEncode([
+                for (int i = 1; i <= teams; i++) ...[
+                  'टीम ${TeamSpeech.hindi[i]}',
+                  'Team ${TeamSpeech.english[i]}',
+                ],
+                'गुरुत्वाकर्षण',
+                'फ़ोन',
+                'आकाश',
+                'pendulum',
+                'orbit',
+              ]),
             })
             ..files.add(
               http.MultipartFile.fromBytes(

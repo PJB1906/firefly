@@ -23,6 +23,11 @@ class _DirectorDeskState extends State<DirectorDesk>
   bool get hasVoice => app.room['providers']?['voice'] == true;
   bool get hasModel => app.room['providers']?['router'] == true;
   bool free = false, recording = false, stopping = false;
+  late String language = app.hindi ? 'hi' : 'both';
+  String? heard;
+  int get count => app.room['teams'];
+  bool get unclear =>
+      !app.solo && heard != null && TeamSpeech.needsTeam(prompt.text, count);
   int seconds = 0;
   Timer? countdown;
   StreamSubscription<Uint8List>? mic;
@@ -57,6 +62,7 @@ class _DirectorDeskState extends State<DirectorDesk>
 
   void edit(String text) {
     setState(() {
+      heard = null;
       prompt.text = text;
       error = null;
       plan = null;
@@ -159,7 +165,7 @@ class _DirectorDeskState extends State<DirectorDesk>
         current['topic'],
         (current['teams'] as List).join(','),
       ].join('|'),
-      'transcribe' => base64Encode(clip!),
+      'transcribe' => '$language:${base64Encode(clip!)}',
       _ => '${free ? 'free' : 'local'}:$text',
     };
     setState(() {
@@ -183,7 +189,8 @@ class _DirectorDeskState extends State<DirectorDesk>
       final response = app._parse(raw);
       if (name == 'transcribe') {
         clip = null;
-        prompt.text = response['transcript'];
+        heard = response['transcript'];
+        prompt.text = heard!;
         plan = null;
       } else if (name == 'approve') {
         app._apply(raw);
@@ -367,6 +374,9 @@ class _DirectorDeskState extends State<DirectorDesk>
                 gap,
                 TextField(
                   controller: prompt,
+                  onChanged: (_) {
+                    if (heard != null) setState(() => error = null);
+                  },
                   maxLength: 200,
                   minLines: 2,
                   maxLines: 4,
@@ -377,14 +387,57 @@ class _DirectorDeskState extends State<DirectorDesk>
                         : 'Teams 2 and 4 lost their phones',
                   ),
                 ),
+                if (heard != null && !app.solo) ...[
+                  if (heard != prompt.text) copy('Heard · $heard', size: 13),
+                  if (unclear) ...[
+                    tag('Team unclear · टीम चुनें', color: gold),
+                    small,
+                    copy(
+                      'Select the team you meant or edit the instruction. No work will move until you approve.',
+                      size: 14,
+                    ),
+                    small,
+                    actions([
+                      for (int i = 1; i <= count; i++)
+                        ActionChip(
+                          label: Text('Team $i'),
+                          onPressed: () => setState(() {
+                            error = null;
+                            prompt.text = TeamSpeech.specify(prompt.text, i);
+                          }),
+                        ),
+                    ]),
+                  ] else if (TeamSpeech.numbers(prompt.text).isNotEmpty)
+                    chip(
+                      Icons.verified_outlined,
+                      'Check team · ${TeamSpeech.numbers(prompt.text).join(', ')}',
+                      mint,
+                    ),
+                  small,
+                ],
                 if (hasVoice) ...[
+                  if (heard == null) ...[
+                    actions([
+                      for (final option in const {
+                        'both': 'Auto',
+                        'hi': 'हिन्दी',
+                        'en': 'English',
+                      }.entries)
+                        ChoiceChip(
+                          label: Text(option.value),
+                          selected: language == option.key,
+                          onSelected: (_) =>
+                              setState(() => language = option.key),
+                        ),
+                    ]),
+                  ],
                   TextButton.icon(
                     onPressed: begin,
                     icon: const Icon(Icons.mic_none_rounded),
                     label: const Text('Record with Gnani · 9 s'),
                   ),
                   copy(
-                    'Speak in English or Hindi. Edit the transcript before asking for a plan.',
+                    'Say the team number clearly. Check it before asking for a plan.',
                     size: 13,
                   ),
                 ] else
@@ -418,7 +471,7 @@ class _DirectorDeskState extends State<DirectorDesk>
                 ],
                 action(
                   'Review plan',
-                  () => request('consult'),
+                  unclear ? null : () => request('consult'),
                   icon: Icons.auto_awesome_outlined,
                   wide: true,
                 ),

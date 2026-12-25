@@ -3,13 +3,15 @@
 **A science lab for fifty students, ten shared phones and one internet connection.**  
 LightHouse × Serverpod · Track 01 · Here Together
 
-[**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Captioned Hindi story (1.1)](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
+[**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
 
 [![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
 
 [![Two independent browser views sharing observations and lighting team stars](docs/live-class.jpg)](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4)
 
-**What was tested** — A physical Android phone and a laptop completed a cloud lesson and a separate two-camera exchange with phone Wi-Fi and mobile data off. The 71-second recording above uses two browser sessions. The ten-team, fifty-prediction scenario is a simulation. A classroom pilot remains the next step.
+**Watch the new film** with [English narration and a Hindi teacher](https://github.com/PJB1906/firefly/releases/download/v1.3.0/Firefly-Demo.mp4). Switch on English or Hindi captions. At 25 seconds the teacher reports a broken phone. At 60 seconds compare the live vote on two screens. The closing QR opens the two-screen demo.
+
+**What we tested** includes a physical Android phone and a teacher laptop, a separate offline browser with simulated camera feeds, and a ten-team simulation with fifty predictions. The silent 71-second clip above documents version 1.2. See [test results and limitations](docs/verification.md) before planning a classroom pilot.
 
 ## The challenge
 

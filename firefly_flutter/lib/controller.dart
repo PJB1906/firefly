@@ -179,12 +179,16 @@ class Flight extends ChangeNotifier {
     );
     if (single && !briefing) openLab(tasks.first);
   });
-  Future<void> join(String pin, int team) => protect(() async {
-    final id = 'member-$pin-$team';
-    final key = await Local.read(id) ?? token();
-    await Local.save(id, key);
-    await enter(await client.flight.join(pin, team, key));
-  });
+  Future<void> join(String pin, int team, CommandLink entry) =>
+      protect(() async {
+        final id = 'member-$pin-$team';
+        final key = await Local.read(id) ?? token();
+        await Local.save(id, key);
+        final response = entry.ready
+            ? await entry.send('join', '$pin.$team.$key')
+            : await client.flight.join(pin, team, key);
+        await enter(response);
+      });
   Future<void> resume() => protect(() async {
     final cache = await Local.read('room');
     if (cache == null) return;
@@ -248,9 +252,23 @@ class Flight extends ChangeNotifier {
   void _apply(String raw) {
     final next = _parse(raw);
     if (next['code'] != room['code'] || next['rev'] < room['rev']) return;
+    // The command response and the push can race. Paint one frame per
+    // revision, except time-driven intervention updates and reconnects.
+    if (!disconnected &&
+        next['rev'] == room['rev'] &&
+        next['intervention']?['title'] == room['intervention']?['title']) {
+      return;
+    }
     disconnected = false;
     room = next;
-    if (role >= 0) unawaited(Local.save('room', room));
+    final current = generation;
+    if (role >= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (current == generation && identical(room, next)) {
+          unawaited(Local.save('room', next));
+        }
+      });
+    }
     if (room['planet'] != null && !manual && page == 'lab') page = 'board';
     notifyListeners();
   }

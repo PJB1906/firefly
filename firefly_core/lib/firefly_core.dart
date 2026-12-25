@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'lesson.dart';
 export 'lesson.dart';
+export 'team_speech.dart';
 
 typedef Json = Map<String, dynamic>;
 
