@@ -135,21 +135,9 @@ class Firefly extends ConsumerWidget {
               body: Stack(
                 children: [
                   Positioned.fill(
-                    child: AnimatedSwitcher(
-                      duration: Duration(
-                        milliseconds: MediaQuery.disableAnimationsOf(ctx)
-                            ? 0
-                            : 340,
-                      ),
-                      transitionBuilder: (w, a) =>
-                          FadeTransition(opacity: a, child: w),
-                      child: AbsorbPointer(
-                        absorbing: app.busy,
-                        child: KeyedSubtree(
-                          key: ValueKey('${app.page}-${app.room['planet']}'),
-                          child: screen,
-                        ),
-                      ),
+                    child: MissionEntrance(
+                      key: ValueKey('${app.page}-${app.room['planet']}'),
+                      child: AbsorbPointer(absorbing: app.busy, child: screen),
                     ),
                   ),
                   if (app.busy && app.page == 'board')

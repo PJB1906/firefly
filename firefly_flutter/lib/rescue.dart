@@ -266,20 +266,23 @@ class Challenge extends StatelessWidget {
       small,
       actions([
         for (int i = 1; i <= r['teams']; i++)
-          FilterChip(
-            label: Text('Team $i'),
-            selected: flags.contains(i),
-            onSelected: away.contains(i)
-                ? null
-                : (on) {
-                    final ids = {...flags};
-                    if (on) {
-                      ids.add(i);
-                    } else {
-                      ids.remove(i);
-                    }
-                    control(ids, -1, r['support']);
-                  },
+          MotionTarget(
+            enabled: !away.contains(i),
+            child: FilterChip(
+              label: Text('Team $i'),
+              selected: flags.contains(i),
+              onSelected: away.contains(i)
+                  ? null
+                  : (on) {
+                      final ids = {...flags};
+                      if (on) {
+                        ids.add(i);
+                      } else {
+                        ids.remove(i);
+                      }
+                      control(ids, -1, r['support']);
+                    },
+            ),
           ),
       ]),
       actions([

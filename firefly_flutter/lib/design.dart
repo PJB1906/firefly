@@ -92,7 +92,7 @@ Widget action(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     ),
   );
-  return button;
+  return MotionTarget(enabled: run != null, child: button);
 }
 
 Widget actions(List<Widget> children) => Wrap(
@@ -444,4 +444,75 @@ class _Lights extends CustomPainter {
 
   @override
   bool shouldRepaint(_Lights old) => false;
+}
+
+// Keep hit bounds and the child's gesture recognizers unchanged.
+class MotionTarget extends StatefulWidget {
+  const MotionTarget({super.key, required this.child, this.enabled = true});
+  final Widget child;
+  final bool enabled;
+  @override
+  State<MotionTarget> createState() => _MotionTargetState();
+}
+
+class _MotionTargetState extends State<MotionTarget> {
+  bool hover = false, down = false;
+  void release(PointerEvent _) {
+    if (down) setState(() => down = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.enabled && !MediaQuery.disableAnimationsOf(context);
+    final pressed = active && down;
+    final lift = active && hover && !down;
+    final duration = Duration(milliseconds: active ? (pressed ? 75 : 180) : 0);
+    return MouseRegion(
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() {
+        hover = false;
+        down = false;
+      }),
+      child: Listener(
+        onPointerDown: (_) => setState(() => down = true),
+        onPointerUp: release,
+        onPointerCancel: release,
+        child: AnimatedSlide(
+          offset: Offset(0, lift ? -.028 : 0),
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: AnimatedScale(
+            scale: pressed ? 0.975 : 1,
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            child: widget.child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Animate only the incoming view. Retaining an outgoing classroom would
+// leave it subscribed to the next room's mutable state.
+class MissionEntrance extends StatelessWidget {
+  const MissionEntrance({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: still ? 1.0 : 0.0, end: 1.0),
+      duration: Duration(milliseconds: still ? 0 : 300),
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (_, t, view) => Opacity(
+        opacity: still ? 1 : .35 + .65 * t,
+        child: Transform.translate(
+          offset: Offset(0, still ? 0 : 14 * (1 - t)),
+          child: view,
+        ),
+      ),
+    );
+  }
 }

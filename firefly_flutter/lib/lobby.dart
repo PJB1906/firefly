@@ -125,50 +125,56 @@ class Lobby extends StatelessWidget {
         String label,
         String subtitle,
         String page,
-      ) => Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: () async {
-            if (page == 'single') {
-              await app.launch();
-            } else if (page == 'film') {
-              final ok = await launchUrl(
-                Uri.parse(
-                  'https://pjb1906.github.io/firefly/',
-                ),
-                mode: LaunchMode.externalApplication,
-              );
-              if (!ok) notice('Open the demo from the Firefly repository.');
-            } else {
-              app.go(page);
-            }
-          },
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: phone ? 12 : 18,
-              vertical: phone ? 12 : 20,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 43,
-                  height: 43,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(14),
+      ) => MotionTarget(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () async {
+              if (page == 'single') {
+                await app.launch();
+              } else if (page == 'film') {
+                final ok = await launchUrl(
+                  Uri.parse(
+                    'https://pjb1906.github.io/firefly/',
                   ),
-                  child: Icon(icon, color: color, size: 23),
-                ),
-                space,
-                Expanded(
-                  child: stack([
-                    Text(label, style: face(16, weight: 730)),
-                    if (phone || w > 970) copy(subtitle, size: 13),
-                  ]),
-                ),
-                const Icon(Icons.arrow_forward_rounded, size: 19, color: muted),
-              ],
+                  mode: LaunchMode.externalApplication,
+                );
+                if (!ok) notice('Open the demo from the Firefly repository.');
+              } else {
+                app.go(page);
+              }
+            },
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: phone ? 12 : 18,
+                vertical: phone ? 12 : 20,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 43,
+                    height: 43,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .13),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(icon, color: color, size: 23),
+                  ),
+                  space,
+                  Expanded(
+                    child: stack([
+                      Text(label, style: face(16, weight: 730)),
+                      if (phone || w > 970) copy(subtitle, size: 13),
+                    ]),
+                  ),
+                  const Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 19,
+                    color: muted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),

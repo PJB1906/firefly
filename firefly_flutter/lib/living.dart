@@ -124,36 +124,47 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
             ),
           ),
         ),
-        if (selectedTask != null) ...[
-          box(
-            stack([
-              actions([
-                tag('Team $selected', color: gold),
-                copy(
-                  '${selectedTask["kind"]} · ${selectedTask["status"]} · ${selectedTask["members"]} places',
-                  size: 14,
-                  color: paper,
-                ),
-              ]),
-              copy(
-                'Device ${selectedTask["owner"]}${assignment == null ? "" : " → proposed device ${assignment["owner"]}"} · ${selectedCheck?["state"] ?? "collect evidence"}',
-                size: 13,
-              ),
-              guidance(r, selected!),
-              if (widget.toggle != null && !r['away'].contains(selected))
-                TextButton(
-                  onPressed: () => widget.toggle!(selected!),
-                  child: Text(
-                    (r['flags'] ?? []).contains(selected)
-                        ? 'Restore signal flag'
-                        : 'Flag device failure',
+        AnimatedSize(
+          duration: Duration(
+            milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 230,
+          ),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: selectedTask == null
+              ? const SizedBox(width: double.infinity)
+              : MissionEntrance(
+                  key: ValueKey(selected),
+                  child: box(
+                    stack([
+                      actions([
+                        tag('Team $selected', color: gold),
+                        copy(
+                          '${selectedTask["kind"]} · ${selectedTask["status"]} · ${selectedTask["members"]} places',
+                          size: 14,
+                          color: paper,
+                        ),
+                      ]),
+                      copy(
+                        'Device ${selectedTask["owner"]}${assignment == null ? "" : " → proposed device ${assignment["owner"]}"} · ${selectedCheck?["state"] ?? "collect evidence"}',
+                        size: 13,
+                      ),
+                      guidance(r, selected!),
+                      if (widget.toggle != null &&
+                          !r['away'].contains(selected))
+                        TextButton(
+                          onPressed: () => widget.toggle!(selected!),
+                          child: Text(
+                            (r['flags'] ?? []).contains(selected)
+                                ? 'Restore signal flag'
+                                : 'Flag device failure',
+                          ),
+                        ),
+                    ]),
+                    pad: 10,
+                    color: ink,
                   ),
                 ),
-            ]),
-            pad: 10,
-            color: ink,
-          ),
-        ],
+        ),
         copy(
           a.tr(
             'Tap a satellite   ·   ! offline   ·   violet review   ·   ★ verified',
