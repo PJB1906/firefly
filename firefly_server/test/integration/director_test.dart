@@ -29,6 +29,31 @@ void main() {
   });
 
   test(
+    'A delayed protected orbit lab cannot block a valid report after rescue',
+    () {
+      final tasks = assign(6, 30);
+      final data = <String, dynamic>{
+        'tasks': tasks,
+        'votes': <String, dynamic>{},
+        'solo': false,
+        'goal': 'Judge Blackout',
+        'keys': <String, dynamic>{},
+        'support': 6,
+        'away': [2, 4],
+      };
+      for (final t in tasks) {
+        t['since'] = 1000;
+      }
+      tasks[1].addAll({'owner': 1, 'since': 65000});
+      tasks[3].addAll({'owner': 3, 'since': 66000});
+      tasks.first.addAll({'status': 'accepted', 'reading': 5});
+      expect(Coach(data).intervention(data, 70000), isNull);
+      expect(Coach(data).intervention(data, 130000)?['team'], 1);
+      expect(tasks.last['owner'], 6);
+    },
+  );
+
+  test(
     'Delayed work prompts a reversible suggestion and rechecks new evidence',
     () {
       final tasks = assign(2, 10);

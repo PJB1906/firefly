@@ -450,6 +450,8 @@ class Coach {
           ? evidence.seconds == null
           : evidence.moon == null;
       return needed &&
+          // A delay must never trigger a forbidden transfer during a room read.
+          t['owner'] != support &&
           !away.contains(t['owner']) &&
           now - (t['since'] ?? now) >= 60000;
     }).toList();
