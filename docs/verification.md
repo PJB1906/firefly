@@ -1,5 +1,15 @@
 # Firefly verification
 
+## Version 1.7.0 · No Team Left Behind
+
+The release suite passed 24 backend tests and 8 Flutter tests. The ten-team test covers different numerical problems, authorization and invalidation on repeat. Use `dart run firefly_flutter/tool/inclusion.dart --cloud` for the four-room comparison exercise. Use `dart run firefly_flutter/tool/speed.dart --cloud --extended` for 200 sequential vote-to-stream observations. Stream timings exclude browser rendering.
+
+On the first 1.7 deployment a physical Android phone (build 11) joined the laptop teacher. The teacher approved a simulated Team 2 failure. The same phone completed both labs, recorded distinct predictions and reached two stars. After two deliberately incorrect changed-clue answers, the prompt switched from teacher assistance to Team 1 when it qualified. Both comparisons passed before the Venus reveal. A separate browser run used synthetic Hindi with Gnani and free OpenRouter, disconnected a browser, exchanged QR data through simulated camera feeds, corrected a vote and closed the room. The guided delayed transfer, six-team challenge, Last Drop outlier, ten-client exercise and all 15 simulated failure pairs passed.
+
+[Twenty fresh Chrome contexts](launch-170.csv) on that deployment had median first paint 1.612 s and median guided action availability 5.147 s, nearest-rank p95 6.323 s. Other tests ran concurrently. These are client visits with an existing backend. [Twenty visible updates](vote-170.csv) had median 506 ms. All twenty were under a second in that run. The original test then timed out waiting for reveal with only one team’s prediction. The test now records both votes. A separate QR run saw 1,021 ms for one vote. No latency guarantee is implied.
+
+The 104-second film combines separate 1.7 sessions, including Android screen captures, teacher-browser recording and simulated camera feeds. Narration and teacher voice are synthetic. The final build 12 adds Science mosaic, numeric recording, additional Hindi prompts and launch navigation changes. The film shows build 11. A group activity or prediction cannot establish individual learning.
+
 ## Version 1.6.0 · Every Student Matters
 
 [Open Judge Mode](https://firefly-lab.serverpod.space/?demo=judge) · [Walkthrough](judge.md) · [Server checks](checks-160.txt) · [Fresh visits](launch-160.csv) · [Visible updates](vote-160.csv)

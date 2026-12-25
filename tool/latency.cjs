@@ -113,7 +113,7 @@ const { chromium } = require("playwright");
       h,
       /Approve handoff/,
       s,
-      /Unavailable teams|Open lab/,
+      /Phones unavailable|Open lab/,
       "Handoff at team",
     );
     await seen(s, /Open lab/);
@@ -180,7 +180,9 @@ const { chromium } = require("playwright");
       read();
     });
 
-    for (let i = 0; i < 20; i++) {
+    const samples = Number(process.env.SAMPLES || 20);
+    if (![20, 200].includes(samples)) throw Error("Use 20 or 200 samples");
+    for (let i = 0; i < samples; i++) {
       await s.mouse.move(154, 529);
       await s.mouse.wheel(0, 3000);
       await sleep(660);
@@ -219,14 +221,19 @@ const { chromium } = require("playwright");
     await seen(h, /Resolved · votes match both clues/);
     times.sort((a, b) => a - b);
     console.log(
-      "20 visible changes median",
-      (times[9] + times[10]) / 2,
+      samples + " visible changes median",
+      (times[samples / 2 - 1] + times[samples / 2]) / 2,
       "under 1s",
       times.filter((t) => t < 1000).length,
     );
     await h.mouse.move(380, 398);
     await h.mouse.wheel(0, 1800);
     await sleep(880);
+    await click(h, /Record offline vote/);
+    await click(h, /Team 2/, "checkbox");
+    await click(h, new RegExp("^" + right));
+    await click(h, /Light star/);
+    await seen(h, /Class ready/);
     await click(h, new RegExp("^" + right));
     await timed(
       h,

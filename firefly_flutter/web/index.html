@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#070e20">
   <meta name="description" content="Fifty students. Ten shared phones. One connected teacher. Identify a mystery planet together.">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="flutter_bootstrap.js" as="script" fetchpriority="high">
+  <link rel="preload" href="main.dart.js" fetchpriority="high" as="script">
   <link rel="preconnect" href="https://firefly-lab.api.serverpod.space" crossorigin>
   <link rel="preload" as="fetch" href="assets/assets/config.json" crossorigin>
   <link rel="manifest" href="manifest.json">
@@ -35,7 +36,7 @@
   <progress aria-label="Loading stages" value="1" max="4"></progress>
   <span id="stage" role="status">Loading the classroom…</span>
   <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
-    <a href="https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4" target="_blank" rel="noopener">Watch 100-second film</a>
+    <a href="https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4" target="_blank" rel="noopener">Watch the film</a>
     <a href="">Retry</a>
   </div>
 </main>
@@ -46,7 +47,7 @@
     document.querySelector('#start h1').textContent='Rescue a classroom';
     document.querySelector('#brief').textContent='One phone has failed. Choose your setup while the room loads.';
     document.querySelector('#route').hidden=false;
-    document.querySelector('#route').innerHTML='<a href="?demo=1">One screen</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
+    document.querySelector('#route').innerHTML='<a href="?demo=challenge">Judge’s Challenge</a><a href="?demo=1">One screen</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
   }
   if(['live','water','hybrid'].includes(mode)){
     document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];
@@ -56,6 +57,20 @@
     document.querySelector('#start h1').textContent='Mission Blackout';
     document.querySelector('#brief').textContent='Choose two devices to lose. Can you recover the missing experiments in sixty seconds?';
   }
+  if(mode==='challenge'){
+ document.querySelector('#start h1').textContent='Break my classroom';
+ document.querySelector('#brief').textContent='Choose a team to lose a phone. Then change the plan while the Director is watching.';
+ }
+  // Keep the in-flight Flutter download when a judge chooses a route.
+  document.querySelector('#route').addEventListener('click',event=>{
+    const link=event.target.closest('a');
+    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    if(document.querySelector('#start progress').value>=3)return;
+    event.preventDefault();
+    history.replaceState(null,'',link.href);
+    document.querySelector('#start h1').textContent=link.textContent;
+    document.querySelector('#brief').textContent='Opening your selection…';
+  });
   window.missionStage=(n,text)=>{
     const start=document.querySelector('#start');
     if(start){start.querySelector('progress').value=n;start.querySelector('#stage').textContent=text;}

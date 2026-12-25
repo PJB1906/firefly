@@ -364,6 +364,16 @@ class _BoardState extends State<Board> {
               ),
             ),
           if (!app.solo && host) ...[
+            action(
+              'Invite by QR',
+              () => displayCode(
+                context,
+                'Join a team',
+                'https://firefly-lab.serverpod.space/?join=${app.code}',
+                'Scan with a phone camera. Pick an available team.',
+              ),
+              icon: Icons.qr_code,
+            ),
             action('Scan result', receive, icon: Icons.qr_code_scanner),
             action('Project', project, secondary: true, icon: Icons.cast),
             endButton(context, app),
@@ -378,7 +388,7 @@ class _BoardState extends State<Board> {
         if ((room['away'] as List? ?? []).isNotEmpty) ...[
           small,
           copy(
-            'Unavailable teams · ${(room['away'] as List).join(', ')}',
+            'Phones unavailable · teams still vote · ${(room['away'] as List).join(', ')}',
             color: gold,
           ),
         ],
@@ -396,7 +406,22 @@ class _BoardState extends State<Board> {
                 icon: Icons.fullscreen,
               ),
           ]),
-          if (!spectator) ...[small, CrewLab(app)],
+          if (!spectator) ...[
+            if (host && room['goal'] == 'Judge Blackout') ...[
+              small,
+              Challenge(app),
+            ],
+            if (host || Evidence(app.tasks).ready) ...[
+              small,
+              Objective(room, app.role, app.send, hindi: app.hindi),
+            ],
+            small,
+            CrewLab(app),
+            if (e.ready && e.accepted.length == app.tasks.length) ...[
+              small,
+              Fieldwork(app),
+            ],
+          ],
           if (host) ...[small, timeline(app)],
         ],
         if (host && !app.solo) ...[
@@ -404,7 +429,8 @@ class _BoardState extends State<Board> {
           if (app.drill != null)
             BlackoutPanel(app)
           else ...[
-            if (room['goal'].toString().contains('Blackout')) ...[
+            if (room['goal'].toString().contains('Blackout') &&
+                room['goal'] != 'Judge Blackout') ...[
               Galaxy(app),
               gap,
             ],
@@ -417,7 +443,8 @@ class _BoardState extends State<Board> {
         if (host &&
             app.drill == null &&
             !app.solo &&
-            !room['goal'].toString().contains('Blackout')) ...[
+            (!room['goal'].toString().contains('Blackout') ||
+                room['goal'] == 'Judge Blackout')) ...[
           gap,
           Galaxy(app),
         ],

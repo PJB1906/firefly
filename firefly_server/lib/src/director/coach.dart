@@ -328,6 +328,11 @@ class Coach {
         load[owner] = prior + 1;
         moves.add({'id': task['id'], 'owner': owner});
         steps.add('${lab(task)}   ·   Team ${task['owner']} → $owner');
+        if (ids.contains(task['id']) || away.contains(task['id'])) {
+          steps.add(
+            'Team ${task["id"]} shares device $owner for voting and role checks.',
+          );
+        }
       }
       result['title'] = ids.length == 1
           ? 'Cover team ${ids.first}'
@@ -452,6 +457,26 @@ class Coach {
     if (intent == 'recover') away.addAll((p['teams'] as List).cast<int>());
     if (intent == 'restore') away.removeAll(p['teams']);
     data['away'] = away.toList();
+    final desks = (data['desks'] ??= <String, dynamic>{}) as Json;
+    desks.removeWhere(
+      (id, owner) => !away.contains(int.parse(id)) || away.contains(owner),
+    );
+    if (intent == 'recover') {
+      // The teacher approves a particular work transfer. Pair the original
+      // group with this recipient only, never grant access to its session.
+      for (final Json m in p['moves']) {
+        final id = m['id'];
+        if (away.contains(id)) desks['$id'] = m['owner'];
+      }
+      final cases = (data['alternatives'] ??= <dynamic>[]) as List;
+      cases.add({
+        'title': p['title'],
+        'options': p['options'],
+        'strategy': p['strategy'],
+        'tasks': [for (final m in p['moves']) m['id']],
+      });
+      if (cases.length > 8) cases.removeAt(0);
+    }
     for (final Json move in p['moves']) {
       rotate(evidence.tasks[move['id'] - 1], move['owner']);
     }

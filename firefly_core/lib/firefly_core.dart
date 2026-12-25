@@ -105,7 +105,7 @@ class Participation {
                 .toSet();
   List<int> get missing => [
     for (int i = 1; i <= size; i++)
-      if (!away.contains(i) && !lit.contains(i)) i,
+      if (!lit.contains(i)) i,
   ];
   bool get ready => missing.isEmpty && lit.isNotEmpty;
   String get summary => '${lit.length} / $size stars lit';

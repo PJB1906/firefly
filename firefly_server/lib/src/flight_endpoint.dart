@@ -5,6 +5,8 @@ import 'package:firefly_core/firefly_core.dart';
 import 'package:serverpod/serverpod.dart';
 import 'generated/protocol.dart';
 import 'director/coach.dart';
+import 'director/learning.dart';
+import 'package:firefly_core/fieldwork.dart';
 import 'director/providers.dart';
 
 class FlightEndpoint extends Endpoint {
@@ -217,6 +219,117 @@ class FlightEndpoint extends Endpoint {
       final role = _role(room, data, key);
       if (role == null || role < 0) return 'Session expired. Join again.';
       final tasks = (data['tasks'] as List).cast<Json>();
+      final desks = (data['desks'] as Json?) ?? <String, dynamic>{};
+      if (action == 'desk') {
+        final f = payload.split('.');
+        if (role != 0 ||
+            data['claim'] != null ||
+            f.length != 3 ||
+            int.tryParse(f.first) != room.revision) {
+          return 'Teacher must review the current room.';
+        }
+        final guest = int.parse(f[1]), owner = int.parse(f[2]);
+        final coach = Coach(data);
+        if (!coach.away.contains(guest) ||
+            (owner != 0 &&
+                (!coach.joined.contains(owner) ||
+                    coach.blocked.contains(owner)))) {
+          return 'Choose an available joined device.';
+        }
+        data['desks'] = desks;
+        if (owner == 0) {
+          desks.remove('$guest');
+        } else {
+          desks['$guest'] = owner;
+        }
+        data['_event'] = owner == 0
+            ? 'Team $guest · teacher assistance'
+            : 'Team $guest shares device $owner';
+        return null;
+      }
+      if (action == 'share') {
+        final f = payload.split('.');
+        if (f.length != 3 ||
+            role <= 0 ||
+            data['claim'] != null ||
+            !Evidence(tasks).ready ||
+            int.tryParse(f[0]) != room.revision ||
+            desks[f[1]] != role) {
+          return 'Shared desk changed. Ask the teacher.';
+        }
+        final choice = int.parse(f[2]);
+        if (choice < 0 || choice > 3) return 'Choose a planet.';
+        final id = f[1];
+        final sharedVotes =
+            (data['sharedVotes'] ??= <String, dynamic>{}) as Json;
+        if (data['votes'][id] != null && sharedVotes[id] != role) {
+          return 'Prediction already recorded. Ask the original team to review.';
+        }
+        sharedVotes[id] = role;
+        data['votes'][id] = choice;
+        data['_event'] = 'Team $id voted via device $role';
+        Coach(data).followVotes(data);
+        return null;
+      }
+      if (action == 'explain') {
+        final f = payload.split('.');
+        if (f.length != 3 || data['claim'] != null || !Evidence(tasks).ready) {
+          return 'Check the evidence first.';
+        }
+        final id = f[0];
+        if (role != 0 && '$role' != id && desks[id] != role) {
+          return 'Choose your own team.';
+        }
+        final vote = data['votes'][id];
+        if (vote == null || int.tryParse(f[1]) != room.revision) {
+          return 'Vote changed. Review the new prediction.';
+        }
+        final value = int.parse(f.last);
+        if (value < 0 || value > 3) return 'Select a comparison.';
+        final goal = Learning(data);
+        if (!goal.matches(vote)) return 'Resolve the conflicting clue first.';
+        final correct = goal.transfer(vote, value, int.parse(id));
+        final tries = (data['tries'] ??= <String, dynamic>{}) as Json;
+        final proof = (data['proof'] ??= <String, dynamic>{}) as Json;
+        if (proof[id] == vote) return 'Comparison already verified.';
+        tries[id] = (tries[id] ?? 0) + 1;
+        if (correct) proof[id] = vote;
+        data['_event'] = correct
+            ? 'Team $id · new case verified'
+            : tries[id] >= 2
+            ? 'Team $id · peer review requested'
+            : 'Team $id · comparison hint sent';
+        return null;
+      }
+      if (action == 'field') {
+        final f = payload.split('.');
+        final clues = Evidence(tasks);
+        if (f.length != 3 ||
+            !clues.ready ||
+            clues.accepted.length != tasks.length ||
+            data['claim'] != null ||
+            data['water'] != null ||
+            data['solo'] == true) {
+          return 'Verify every report first.';
+        }
+        final id = int.parse(f.first);
+        if (id < 1 ||
+            id > tasks.length ||
+            (role != 0 && role != id && desks['$id'] != role)) {
+          return 'Use your own desk.';
+        }
+        if (f[1] != tasks[id - 1]['attempt'].toString()) {
+          return 'Check the latest trial.';
+        }
+        final completed = (data['field'] ??= <int>[]) as List;
+        if (completed.contains(id)) return null;
+        if (int.tryParse(f.last) != fieldTask(clues, id).answer) {
+          return 'Recheck the evidence. Try the hint.';
+        }
+        completed.add(id);
+        data['_event'] = 'Team $id · ${fieldTask(clues, id).title} verified';
+        return null;
+      }
       if (action == 'role') {
         final f = payload.split('.');
         if (f.length != 3 || data['claim'] != null || data['water'] != null) {
@@ -225,7 +338,9 @@ class FlightEndpoint extends Endpoint {
         final team = int.tryParse(f[0]) ?? 0,
             step = int.tryParse(f[1]) ?? -1,
             answer = int.tryParse(f[2]) ?? -1;
-        if (team < 1 || team > tasks.length || (role != 0 && role != team)) {
+        if (team < 1 ||
+            team > tasks.length ||
+            (role != 0 && role != team && desks["$team"] != role)) {
           return 'Choose your own team.';
         }
         final roles = (data['roles'] ??= <String, dynamic>{}) as Json;
@@ -345,6 +460,7 @@ class FlightEndpoint extends Endpoint {
         if (action == 'vote' && role == 0 && data['solo'] != true) {
           return 'Record a team prediction instead.';
         }
+        if (action == 'vote') (data['sharedVotes'] as Json?)?.remove('$role');
         if (action == 'vote') (data['offlineVotes'] as List?)?.remove(role);
         data[action == 'exit' ? 'answers' : 'votes']['$role'] = value;
         if (action == 'vote') Coach(data).followVotes(data);
@@ -426,9 +542,12 @@ class FlightEndpoint extends Endpoint {
           return 'Choose a team and a planet.';
         }
         final recorded = (data['offlineVotes'] ??= <int>[]) as List;
-        if (data['votes']['$id'] != null && !recorded.contains(id)) {
+        if (data['votes']['$id'] != null &&
+            !recorded.contains(id) &&
+            data['sharedVotes']?['$id'] == null) {
           return 'This team has already voted online.';
         }
+        (data['sharedVotes'] as Json?)?.remove('$id');
         if (!recorded.contains(id)) recorded.add(id);
         data['votes']['$id'] = value;
         Coach(data).followVotes(data);
@@ -499,6 +618,10 @@ class FlightEndpoint extends Endpoint {
         if (evidence.ready) {
           data['votes'] = <String, dynamic>{};
           data.remove('offlineVotes');
+          data.remove('sharedVotes');
+          data.remove('proof');
+          data.remove('field');
+          data.remove('tries');
           if (data['check']?['auto'] == true) data.remove('check');
         }
         (data['roles'] as Json?)?.remove('$id');
@@ -551,6 +674,10 @@ class FlightEndpoint extends Endpoint {
       }
       if (!const {
         'support',
+        'desk',
+        'field',
+        'share',
+        'explain',
         'sample',
         'control',
         'role',
@@ -715,6 +842,21 @@ class FlightEndpoint extends Endpoint {
         final problem = mutate(room, data);
         if (problem != null) return _error(problem);
         if (jsonEncode(data) != room.state) {
+          if (data['water'] == null && data['solo'] != true) {
+            final before = jsonDecode(room.state) as Json;
+            for (final id in (data['votes'] as Json).keys) {
+              if (before['votes'][id] != data['votes'][id]) {
+                (data['proof'] as Json?)?.remove(id);
+                (data['tries'] as Json?)?.remove(id);
+              }
+            }
+            final loop = Learning(data);
+            final stage = loop.summary;
+            if (stage != before['objective']) {
+              data['objective'] = stage;
+              data['_event'] = "${data['_event'] ?? op} · $stage";
+            }
+          }
           final events = (data['events'] ??= <dynamic>[]) as List;
           events.add({
             's':
@@ -841,7 +983,10 @@ class FlightEndpoint extends Endpoint {
           data,
           DateTime.now().millisecondsSinceEpoch,
         ),
-        'offlineVotes': data['offlineVotes'] ?? [],
+        'offlineVotes': [
+          ...?data['offlineVotes'] as List?,
+          ...?(data['sharedVotes'] as Json?)?.keys.map(int.parse),
+        ],
         if (data['firstReport'] != null && data['started'] != null)
           'firstSeconds':
               ((data['firstReport'] as int) - (data['started'] as int)) ~/ 1000,
@@ -861,6 +1006,13 @@ class FlightEndpoint extends Endpoint {
         if (data['answers']['$role'] != null) '$role': data['answers']['$role'],
       },
       'roles': data['roles'] ?? {},
+      'desks': data['desks'] ?? {},
+      if (data['water'] == null && data['solo'] != true) ...{
+        'field': data['field'] ?? [],
+        'objective': Learning(data).summary,
+        if (role >= 0) 'missions': Learning(data).instructions(role),
+        if (role == 0) 'alternatives': data['alternatives'] ?? [],
+      },
       'rev': room.revision,
       'role': role,
       'key': key,

@@ -70,7 +70,8 @@ Future<void> main(List<String> args) async {
     final r = Random(6);
     final board = parse(await a.flight.command(code, h['key'], 'snapshot', ''));
     expected = board['rev'];
-    for (int k = 0; k < 20; k++) {
+    final n = args.contains('--extended') ? 200 : 20;
+    for (int k = 0; k < n; k++) {
       await Future.delayed(Duration(milliseconds: 240 + r.nextInt(480)));
       ready = Completer<int>();
       expected++;
@@ -86,7 +87,7 @@ Future<void> main(List<String> args) async {
     stdout.writeln('sender acknowledgement ms $acks');
     times.sort();
     stdout.writeln(
-      'median ${(times[9] + times[10]) / 2} ms · ${times.where((v) => v < 1000).length} / 20 under 1 s',
+      'median ${(times[n ~/ 2 - 1] + times[n ~/ 2]) / 2} ms · ${times.where((v) => v < 1000).length} / $n under 1 s',
     );
   } finally {
     await sub?.cancel();

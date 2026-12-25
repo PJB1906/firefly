@@ -37,17 +37,17 @@ void main() {
       }
 
       await show();
-      expect(find.text('Waiting for 10'), findsOneWidget);
+      expect(find.text('Waiting for 9, 10'), findsOneWidget);
       data['lit'].add(10);
       await show();
-      expect(find.text('Class ready'), findsOneWidget);
+      expect(find.text('Waiting for 9'), findsOneWidget);
       expect(find.text('9 / 10 stars lit'), findsOneWidget);
       data['lit'].remove(10);
     }
   });
 
   test(
-    'An excused team can still light its star and host votes never count',
+    'A team sharing a phone must light its star and host votes never count',
     () {
       final data = <String, dynamic>{
         'teams': 2,
@@ -56,9 +56,10 @@ void main() {
       };
       expect(Participation(data).ready, isFalse);
       data['votes']['1'] = 2;
-      expect(Participation(data).ready, isTrue);
+      expect(Participation(data).ready, isFalse);
       data['votes']['2'] = 1;
       expect(Participation(data).lit, {1, 2});
+      expect(Participation(data).ready, isTrue);
     },
   );
 

@@ -1,19 +1,14 @@
-# Firefly · Every Student Matters
+# Firefly · No Team Left Behind
 
-**A science lab for fifty students, ten shared phones and one internet connection.**  
-LightHouse × Serverpod · Track 01 · Here Together
+**If one phone dies, its group should still have a voice.** Firefly is a shared science lab for classrooms where learners outnumber connected devices. Designed for LightHouse × Serverpod, Track 01 · Here, Together.
 
-[**Enter Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [1.6 walkthrough](docs/judge.md) · [**Host Live Blackout**](https://firefly-lab.serverpod.space/?demo=live) · [The Last Drop](https://firefly-lab.serverpod.space/?demo=water) · [Earlier guide](docs/living.md) · [**Play Mission Blackout**](https://firefly-lab.serverpod.space/?demo=blackout) · [**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
+[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 104-second film**](https://github.com/PJB1906/firefly/releases/download/v1.7.0/Firefly-Demo.mp4) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v1.7.0/Firefly-Android.apk)
 
-[![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
+[![Firefly, a lander and a mystery planet](docs/mission.png)](https://firefly-lab.serverpod.space/?demo=judge)
 
-[![Two independent browser views sharing observations and lighting team stars](docs/live-class.jpg)](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4)
+**Try to break the classroom.** [Launch the Judge’s Challenge](https://firefly-lab.serverpod.space/?demo=challenge). Flag Teams 2 and 4. Protect the first proposed recipient. Compare the revised plan and approve only if the teams can actually share. Inspect the approved alternatives under Mission replay → What if? End the room when finished.
 
-**Try Firefly 1.6.** Play the guided challenge on one screen, or open Live Blackout and join from a second device. Protect the proposed replacement while the student is offline and watch Autopilot recalculate. Reconnect before approving. After a reading, pass the phone around for five Crew Relay activities. Copy the recorded changes in Mission Replay before ending the class.
-
-[Watch the 100-second film](https://github.com/PJB1906/firefly/releases/download/v1.6.0/Firefly-Demo.mp4) with Indian English narration, a fictional Hindi teacher and optional captions. Jump to 0:35 for simulated QR cameras, 1:06 for Crew Relay and 1:16 for a changing recovery plan. [Inspect benchmark results](docs/verification.md).
-
-**What we tested** includes a physical Android phone and a teacher laptop, a separate offline browser with simulated camera feeds, and a ten-team simulation with fifty predictions. The silent 71-second clip above documents version 1.2. See [test results and limitations](docs/verification.md) before planning a classroom pilot.
+**With two devices**, host a two-team class, invite a phone by QR and join Team 1. Send its pendulum reading. Ask the Director to cover Team 2, approve and complete the sky lab. Pass the working device to Team 2. Each group can now light its own star. Change a clue, try a wrong answer twice and see the Director suggest a partner. [Walkthrough](docs/judge.md) · [Verification](docs/verification.md) · [The Last Drop](https://firefly-lab.serverpod.space/?demo=water)
 
 ## The challenge
 
@@ -32,7 +27,7 @@ For a quick challenge, open **Ask director** in a class. Choose “Quiz me on mo
 3. **With a class** — Choose **Host a class**, pick 50 students and change the number of team devices. Try the goal “Compare mass and pendulum timing” and then “Search for moons in each sector”. Watch the plan change. Launch and share the seven-character code. One device joins per team. Use **Project** for a read-only screen.
 4. **Plan for failure** — Use the menu on a waiting task to approve a handoff. The new team receives the missing instrument or sector. The old ticket stops working. An incomplete negative survey cannot unlock a reveal.
 
-5. **Final Constellation** — Every team privately predicts a planet. The class sees a numbered star for each vote. The teacher can record offline choices and explicitly confirm an early reveal. A teacher-approved absence excuses the missing team. Only sufficient evidence unlocks the reveal.
+5. **Final Constellation** — Every team privately predicts a planet. The class sees a numbered star for each vote. The teacher can record offline choices and explicitly confirm an early reveal. A lost device still leaves the team in the vote count. Use an approved shared desk or record a teacher-assisted vote. Only sufficient evidence unlocks the reveal.
 6. **Check understanding** — Change just the moon clue in the exit question. The teacher sees anonymous team totals, time to first reading and participation. Use **End class** to delete the room.
 
 For a live presentation, use two teams. Ask the audience to explain which other planet would fit if only the moon observation changed.

@@ -16,6 +16,7 @@ class _ShowcaseState extends State<Showcase>
   final watches = <StreamSubscription<String>>[];
   final screens = <int, Json>{};
   final sent = Stopwatch();
+  final approvalKey = GlobalKey();
   Timer? presence;
   Future<void> keepAlive() async {
     // Both students share this screen. Keep both leases alive while a judge reads.
@@ -184,7 +185,7 @@ class _ShowcaseState extends State<Showcase>
         if (mounted && screens.values.any((v) => v['rev'] < ack['rev'])) {
           disconnect();
         }
-        if (act == 'vote' && mounted) {
+        if ((act == 'vote' || act == 'share') && mounted) {
           final round = Participation(host);
           if (round.missing.isNotEmpty) team = round.missing.first;
         }
@@ -196,7 +197,21 @@ class _ShowcaseState extends State<Showcase>
     } catch (_) {
       disconnect();
     } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted) {
+        setState(() => busy = false);
+        if (act == 'consult') {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final ctx = approvalKey.currentContext;
+            if (ctx != null) {
+              Scrollable.ensureVisible(
+                ctx,
+                alignment: .64,
+                duration: const Duration(milliseconds: 320),
+              );
+            }
+          });
+        }
+      }
     }
   }
 
@@ -221,7 +236,12 @@ class _ShowcaseState extends State<Showcase>
               : '${e.possible.length} possible worlds',
           size: 30,
         ),
-        if (!e.ready)
+        if (!e.ready && proposal != null)
+          copy(
+            'No team left behind · pass the working phone to Team 2 for its own vote.',
+            color: mint,
+          )
+        else if (!e.ready)
           Constellation(List<Json>.from(host['tasks']))
         else ...[
           gap,
@@ -232,7 +252,7 @@ class _ShowcaseState extends State<Showcase>
           chip(Icons.av_timer_rounded, e.clockLabel, ice),
           chip(Icons.radar, e.orbitLabel, lilac),
         ]),
-        if (!e.ready) PlanetRow(evidence: e),
+        if (!e.ready && proposal == null) PlanetRow(evidence: e),
         if (transfer) ...[
           small,
           copy(
@@ -250,7 +270,7 @@ class _ShowcaseState extends State<Showcase>
             copy('Each team chooses a planet. Watch a new star light up here.')
           else ...[
             copy(
-              'All active teams have voted. Discuss any disagreement, then choose your class prediction to reveal.',
+              'Both teams voted. Try a changed clue below, then choose your class prediction.',
             ),
             PlanetRow(clues: false, pick: (i) => run(0, 'reveal', i)),
           ],
@@ -264,7 +284,10 @@ class _ShowcaseState extends State<Showcase>
             () => run(0, 'repeat', '2.${host['tasks'][1]['attempt']}'),
           ),
         ] else if (proposal != null) ...[
-          tag('Flight director · built-in', color: gold),
+          KeyedSubtree(
+            key: approvalKey,
+            child: tag('Flight director · built-in', color: gold),
+          ),
           small,
           for (final String line in proposal!['steps'])
             copy(line, color: paper),
@@ -325,12 +348,11 @@ class _ShowcaseState extends State<Showcase>
           small,
           actions([
             for (final i in [1, 2])
-              if (!host['away'].contains(i))
-                ChoiceChip(
-                  label: Text('Team $i'),
-                  selected: team == i,
-                  onSelected: (_) => setState(() => team = i),
-                ),
+              ChoiceChip(
+                label: Text('Team $i'),
+                selected: team == i,
+                onSelected: (_) => setState(() => team = i),
+              ),
           ]),
           small,
           if (check != null && check['resolved'] != true) ...[
@@ -344,12 +366,16 @@ class _ShowcaseState extends State<Showcase>
             if (check['hint'] != null) copy(check['hint']),
           ] else
             copy(
-              'Tap a planet to vote. You can revise your choice before the reveal.',
+              host['away'].contains(role)
+                  ? 'Shared device · pass to Team $role. Your vote lights a separate star.'
+                  : 'Tap a planet to vote. Pass the screen for the next team.',
             ),
           PlanetRow(
             choice: view['votes']['$role'],
             clues: false,
-            pick: (i) => run(role, 'vote', i),
+            pick: (i) => host['desks']?['$role'] == 1
+                ? run(1, 'share', "${host['rev']}.$role.$i")
+                : run(role, 'vote', i),
           ),
           if (view['votes']['$role'] != null)
             copy(
@@ -511,7 +537,18 @@ class _ShowcaseState extends State<Showcase>
               FinalConstellation(Participation(host), compact: true),
               gap,
               copy(
-                'Next, try a class with one phone per team. The teacher can use Hindi voice and exchange QR reports with offline Android devices.',
+                host['away'].isEmpty
+                    ? 'Try a shared phone in the live challenge.'
+                    : 'Both teams kept their stars on one working device.',
+              ),
+              copy(host['objective'] ?? '', color: mint),
+              action(
+                'Open Judge’s Challenge',
+                () => widget.app.mission('challenge'),
+                icon: Icons.bolt,
+              ),
+              copy(
+                'Invite another phone or simulate a failure.',
               ),
               gap,
               actions([
@@ -554,6 +591,10 @@ class _ShowcaseState extends State<Showcase>
         if (error != null) copy(error!, color: gold),
         if (busy) const LinearProgressIndicator(minHeight: 2),
         AbsorbPointer(absorbing: busy, child: Split(teacher(e), learner(e))),
+        if (e.ready) ...[
+          gap,
+          Objective(host, 0, (act, arg) => run(0, act, arg)),
+        ],
       ], align: CrossAxisAlignment.stretch),
     );
   }

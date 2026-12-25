@@ -255,6 +255,85 @@ void main() {
     }
 
     test(
+      'Ten distinct field investigations require all reports and the right team',
+      () async {
+        final h =
+            jsonDecode(await ep.launch(s, 10, 50, 1, false, 'Observations'))
+                as Json;
+        final member =
+            jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        expect((await cmd(member, 'field', '1.1.1000'))['error'], isNotNull);
+        for (final t in h['tasks']) {
+          await cmd(h, 'report', report(t));
+        }
+        final t = h['tasks'][0];
+        expect(
+          (await cmd(member, 'field', "2.${t['attempt']}.5"))['error'],
+          isNotNull,
+        );
+        expect(
+          (await cmd(member, 'field', "1.${t['attempt']}.5"))['error'],
+          isNotNull,
+        );
+        const values = [1000, 5, 5, 0, 15, 5, 6, 15, 2, 0];
+        for (int i = 0; i < 10; i++) {
+          final result = await cmd(
+            i == 0 ? member : h,
+            'field',
+            "${i + 1}.${h['tasks'][i]['attempt']}.${values[i]}",
+          );
+          expect(result['field'], hasLength(i + 1));
+        }
+        final reset = await cmd(h, 'repeat', "1.${t['attempt']}");
+        expect(reset['field'], isEmpty);
+      },
+    );
+    test(
+      'Shared desk retains both stars and checks transfer learning',
+      () async {
+        final h =
+            jsonDecode(await ep.launch(s, 2, 10, 1, false, 'Timing')) as Json;
+        final a = jsonDecode(await ep.join(s, h['code'], 1, token())) as Json;
+        final b = jsonDecode(await ep.join(s, h['code'], 2, token())) as Json;
+        await cmd(h, 'report', report(h['tasks'][0]));
+        final p = await cmd(h, 'consult', 'local:Team 2 offline');
+        final r = await cmd(h, 'approve', approval(p));
+        expect(r['desks']['2'], 1);
+        expect(r['alternatives'].first['options'], hasLength(3));
+        await cmd(h, 'report', report(r['tasks'][1]));
+        final v = await cmd(a, 'vote', '1');
+        expect(Participation(v).ready, isFalse);
+        expect((await cmd(h, 'reveal', '1'))['error'], isNotNull);
+        expect((await cmd(b, 'share', "${v['rev']}.2.1"))['error'], isNotNull);
+        expect((await cmd(a, 'share', '0.2.1'))['error'], isNotNull);
+        final both = await cmd(a, 'share', "${v['rev']}.2.1");
+        expect(Participation(both).ready, isTrue);
+        expect(both['votes']['2'], isNull);
+        final wrong = await cmd(a, 'explain', "2.${both['rev']}.0");
+        expect(wrong['missions'].last['state'], 'hint');
+        final peer = await cmd(a, 'explain', "2.${wrong['rev']}.3");
+        expect(peer['missions'].last['state'], 'peer');
+        final ok = await cmd(a, 'explain', "2.${peer['rev']}.2");
+        expect(ok['missions'].last['state'], 'verified');
+        final done = await cmd(a, 'explain', "1.${ok['rev']}.0");
+        expect(done['objective'], contains('Objective met'));
+        final changed = await cmd(b, 'vote', '3');
+        expect(changed['objective'], isNot(contains('Objective met')));
+        expect(
+          (await cmd(a, 'share', "${changed['rev']}.2.1"))['error'],
+          isNotNull,
+        );
+        expect(
+          (await cmd(a, 'desk', "${changed['rev']}.2.0"))['error'],
+          isNotNull,
+        );
+        final restore = await cmd(h, 'consult', 'local:Restore team 2');
+        final back = await cmd(h, 'approve', approval(restore));
+        expect(back['desks'], isEmpty);
+        expect((await cmd(a, 'role', '2.0.0'))['error'], isNotNull);
+      },
+    );
+    test(
       'Host only, stale proposal, multi-device loss and verification',
       () async {
         final h = await launch();

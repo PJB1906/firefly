@@ -274,7 +274,13 @@ class _Pilot extends State<Pilot> {
     if (seen == signature) return;
     seen = signature;
     final stamp = ++epoch;
-    if (plan != null || working) remember('Rechecked after conditions changed');
+    if (plan != null || working) {
+      remember(
+        q.isEmpty
+            ? 'Handoff withdrawn · signal or constraints changed'
+            : 'Rechecked after conditions changed',
+      );
+    }
     plan = null;
     error = null;
     working = enabled && q.isNotEmpty;
@@ -299,7 +305,9 @@ class _Pilot extends State<Pilot> {
           error = 'Room changed. Refresh to compare.';
         } else {
           plan = result;
-          remember(result['title']);
+          remember(
+            '${result["title"]} · ${result["strategy"] ?? "review"} · ${(result["moves"] as List? ?? []).map((m) => "T${m['id']} → T${m['owner']}").join(", ")}',
+          );
         }
       } catch (_) {
         if (mounted && stamp == epoch) {
@@ -475,6 +483,17 @@ class _Pilot extends State<Pilot> {
         ),
         if (enabled) ...[
           tag('Goal · protect readings & finish before the bell'),
+          if (p != null && (p['moves'] as List? ?? []).isNotEmpty)
+            actions([
+              TextButton(
+                onPressed: () => control(protect: p['moves'][0]['owner']),
+                child: Text("Protect Team ${p['moves'][0]['owner']} · replan"),
+              ),
+              TextButton(
+                onPressed: () => control(failed: {}, protect: 0),
+                child: const Text('Clear phone flags'),
+              ),
+            ]),
           TextButton(
             onPressed: brief,
             child: const Text('Set multiple constraints'),
@@ -604,7 +623,8 @@ class _Pilot extends State<Pilot> {
               children: [for (final s in log) copy(s)],
             ),
         ],
-        if (r['goal'] == 'Hybrid Blackout' && virtual != null) ...[
+        if (['Hybrid Blackout', 'Judge Blackout'].contains(r['goal']) &&
+            virtual != null) ...[
           small,
           copy(
             'Hybrid · unjoined teams only. A simulated result counts toward the class evidence.',
@@ -660,6 +680,8 @@ class WaterLab extends StatelessWidget {
         ),
         title(tr('The Last Drop', 'आखिरी बूँद')),
         small,
+        Watershed(s, sites, instruments),
+        small,
         copy(
           tr(
             'Which site deserves a follow-up? Compare six simulated anomaly scores. Higher means more unusual. This game cannot assess real water safety.',
@@ -684,7 +706,10 @@ class WaterLab extends StatelessWidget {
                 ),
               ),
               if (host)
-                action('Approve recheck', () => app.send('recheck', '')),
+                action(
+                  tr('Approve recheck', 'दोबारा जाँच की अनुमति दें'),
+                  () => app.send('recheck', ''),
+                ),
             ] else if (s.length == 6) ...[
               copy(
                 tr(

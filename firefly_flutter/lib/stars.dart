@@ -39,7 +39,7 @@ class FinalConstellation extends StatelessWidget {
           round.ready ? mint : ice,
         ),
         if (round.away.isNotEmpty)
-          copy('Excused · ${round.away.join(', ')}', size: 13),
+          copy('Phone offline · team ${round.away.join(', ')}', size: 13),
       ]),
     ]);
   }

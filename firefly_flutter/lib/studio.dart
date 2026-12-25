@@ -9,7 +9,7 @@ class JudgeEntry extends StatelessWidget {
     stack([
       tag('FIREFLY    /    JUDGE MODE', color: mint),
       gap,
-      title('Can you rescue a science class?', size: 42),
+      title('Can you rescue a science class?', size: 36),
       gap,
       copy(
         'A phone fails halfway through the experiment. Keep the evidence and decide who takes over.',
@@ -19,7 +19,21 @@ class JudgeEntry extends StatelessWidget {
       gap,
       box(
         stack([
-          tag('01    /    ONE SCREEN'),
+          tag('01    /    JUDGE’S CHALLENGE'),
+          title('Break my classroom', size: 25),
+          small,
+          copy(
+            'Choose a failure in a six-team room. Invite a phone or simulate a reading. Change the rules before you approve.',
+          ),
+          small,
+          action(
+            'Launch challenge',
+            () => a.mission('challenge'),
+            wide: true,
+            icon: Icons.bolt,
+          ),
+          const Divider(color: line),
+          tag('ONE SCREEN'),
           small,
           title('Play both sides', size: 26),
           small,
@@ -120,7 +134,9 @@ class CrewLab extends StatelessWidget {
             ),
           ),
           for (final task in a.tasks)
-            if (a.role == 0 || a.role == task['id']) ...[
+            if (a.role == 0 ||
+                a.role == task['id'] ||
+                a.room['desks']?['${task['id']}'] == a.role) ...[
               small,
               role(task, roles[task['id'].toString()] ?? 0),
             ],
@@ -151,14 +167,25 @@ class CrewLab extends StatelessWidget {
       );
     }
     final questions = [
-      tr('Which control starts this trial?', 'प्रयोग कैसे शुरू हुआ?'),
-      tr('Which observation matters here?', 'इस प्रयोग में क्या देखें?'),
+      tr(
+        'Show your partner how to repeat the trial. Which control do you use?',
+        'प्रयोग कैसे शुरू हुआ?',
+      ),
+      tr(
+        g
+            ? 'Point to the pendulum measurement that matters.'
+            : 'Point to a fixed star. What do you compare with it?',
+        'इस प्रयोग में क्या देखें?',
+      ),
       tr('Which reading did the team record?', 'टीम का माप चुनें।'),
       tr(
-        'Can this observation identify every possible planet on its own?',
+        'A teammate says this one reading proves our planet. Is that reliable?',
         'क्या एक संकेत से हमेशा ग्रह तय हो सकता है?',
       ),
-      tr('What should another group check?', 'दूसरा समूह क्या जाँचे?'),
+      tr(
+        'Explain why we need another clue. What could separate the remaining worlds?',
+        'दूसरा समूह क्या जाँचे?',
+      ),
     ];
     final choices = <Map<int, String>>[
       {
@@ -173,9 +200,14 @@ class CrewLab extends StatelessWidget {
         {5: '5 s', 8: '8 s'}
       else
         {0: tr('Still', 'स्थिर'), 1: tr('Moving', 'गतिशील')},
-      {0: tr('Always', 'हमेशा'), 1: tr('No', 'नहीं')},
       {
-        1: tr('Team number', 'टीम संख्या'),
+        0: tr('Yes, a single test proves it', 'हाँ, एक जाँच पर्याप्त है'),
+        1: tr('No, two worlds can fit one clue', 'नहीं, दो ग्रह संभव हैं'),
+      },
+      {
+        1: g
+            ? tr('Repeat the same rounded time', 'वही समय फिर से लें')
+            : tr('Repeat the same sky frame', 'वही आकाश चित्र फिर से देखें'),
         0: g
             ? tr('Moon movement', 'चाँद की गति')
             : tr('Swing time', 'दोलन का समय'),
@@ -187,14 +219,20 @@ class CrewLab extends StatelessWidget {
         small,
         copy(questions[step], color: paper),
         small,
-        actions([
-          for (final e in choices[step].entries)
-            action(
-              e.value,
-              a.busy ? null : () => a.send('role', '$id.$step.${e.key}'),
-              secondary: true,
-            ),
-        ]),
+        if (step == 2 && g)
+          NumericAnswer(
+            tr('Record seconds', 'सेकंड दर्ज करें'),
+            (n) => a.send('role', '$id.$step.$n'),
+          )
+        else
+          actions([
+            for (final e in choices[step].entries)
+              action(
+                e.value,
+                a.busy ? null : () => a.send('role', '$id.$step.${e.key}'),
+                secondary: true,
+              ),
+          ]),
       ]),
       pad: 12,
     );
@@ -225,6 +263,8 @@ Widget timeline(Flight a) {
           },
           label: const Text('Copy anonymous summary'),
         ),
+        for (final item in (a.room['alternatives'] as List? ?? []).reversed)
+          WhatIf(item),
         for (final e in events.reversed)
           ListTile(
             dense: true,

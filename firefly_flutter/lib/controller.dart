@@ -94,6 +94,16 @@ class Flight extends ChangeNotifier {
     saved = await Local.read('room') != null;
     notifyListeners();
     final demo = Uri.base.queryParameters['demo'];
+    if (RegExp(
+      r'^[A-Z2-9]{7}$',
+    ).hasMatch(Uri.base.queryParameters['join'] ?? '')) {
+      go('join');
+      return;
+    }
+    if (demo == 'challenge') {
+      await mission('challenge');
+      return;
+    }
     if (demo == 'judge') {
       go('judge');
       return;
@@ -165,7 +175,9 @@ class Flight extends ChangeNotifier {
     teams: 6,
     count: 30,
     single: false,
-    goal: mode == 'water'
+    goal: mode == 'challenge'
+        ? 'Judge Blackout'
+        : mode == 'water'
         ? 'The Last Drop'
         : mode == 'hybrid'
         ? 'Hybrid Blackout'

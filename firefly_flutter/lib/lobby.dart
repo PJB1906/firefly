@@ -500,6 +500,8 @@ class _JoinState extends State<Join> {
   void initState() {
     super.initState();
     entry = widget.app.takeLobby();
+    final invite = Uri.base.queryParameters['join'] ?? '';
+    if (RegExp(r'^[A-Z2-9]{7}$').hasMatch(invite)) code.text = invite;
   }
 
   final code = TextEditingController();
