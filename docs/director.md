@@ -1,5 +1,15 @@
 # Flight Director · Field guide
 
+## Flight Director 4.0
+
+In a six-team classroom try “Team two has lost its phone. Team six is already struggling, and we have less than a minute left.” Verify the recipient, protection and proposed timer before approving. For manual flags use **Set multiple constraints**. The parser recognizes a subset of English, Hindi and Hinglish. Keep one request per clause and name the teams. Ambiguous or unsupported combinations can require clarification. The free model switch lives under Devices, model & time limit or in Ask director.
+
+1. The teacher board watches reports and device signals. A new revision or a signal change cancels stale local proposals.
+2. The optional model selects an inspection and proposes an intervention. Server tools contribute evidence, aggregate vote conflicts and candidate allocations to the second request. The planner and fallback are deterministic. The decision record shows operations and results.
+3. The server compares peak workload, extra QR transfers, instrument changes and load distribution. The work estimates assume current tasks and connectivity. They do not predict elapsed teaching time.
+4. A teacher approves changes. The server recalculates under the room lock, checks the revision and allocation, then records alternatives. The activity report counts reassigned labs only once. A transfer counts as recovered after an accepted result.
+5. The next intervention depends on the new evidence. When the instruments agree, ask teams to vote, then test a changed clue. A contradicted prediction must be revisited before the comparison. Peer matching uses verified team responses.
+
 ## One-minute test
 
 Open [both screens](https://firefly-lab.serverpod.space/?demo=1), release the pendulum and return the timer. Use **Team 2 lost its phone** to see a built-in plan. Review the recipient and preserved observation. Approve the handoff and compare the three frames. Tap a planet to vote. A contradictory vote activates a question. Correct the prediction and choose a class answer on the teacher side.

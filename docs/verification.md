@@ -1,5 +1,19 @@
 # Firefly verification
 
+## Version 2.0.0 · Flight Director 4.0
+
+**What was tested.** The 2.0 release cycle covered 27 server tests, 9 Flutter tests and [100 scripted cases](scenarios-200.json). These include variations of the same command templates. They do not measure speech accuracy or classroom learning. Run `dart run tool_eval.dart` in firefly_server to repeat the fixtures. The final server regression covers a protected, overdue orbit lab after two transfers. A valid first pendulum report must remain usable even when the Director cannot move that orbit lab.
+
+**Hosted exercises.** On Serverpod Cloud, all 15 pairs of simulated phone failures in a six-team class passed recovery checks. The scripted clients also exercised a 50-learner, ten-team class, the four Mystery Planet outcomes, shared-device predictions, targeted hints, peer assistance and The Last Drop. The browser challenge compared routes, protected a proposed recipient, approved an alternative and downloaded the anonymous report. A separate browser lost its connection, then reconnected before approval. The proposal cleared and five crew checks reached the host. Two-session and guided checks used real rooms with test clients. There was no classroom pilot.
+
+**Voice and offline.** A synthetic Hindi request went through Gnani, transcript review and free OpenRouter. A disconnected browser read the assignment and returned its result through simulated camera feeds. The online teacher verified it. The run included a conflicting vote, correction, early reveal and exit check. The 110-second film edits together multiple sessions, including a local 2.0 challenge, hosted browser tests and labelled 1.7 Android footage. Voices are synthetic. The final APK is build 15. No new optical camera test was performed for this release.
+
+**Model comparison.** Four scripted instructions were each run twice using `dart run firefly_flutter/tool/competition.dart --cloud --model`. All four built-in plans met the assertions in 409–550 ms. The free path returned three model-assisted plans and one built-in fallback in 11.2–16.3 seconds. The model chooses an inspection and proposes an action. The server computes routes and checks constraints. These four cases cannot demonstrate a model advantage. Teacher approval is required to transfer work.
+
+**Timing.** [20 fresh browser visits](https://github.com/PJB1906/firefly/releases/download/v2.0.0/Startup.csv) to build 14 had a median first paint of 1.124 seconds and median guided readiness of 4.793 seconds (nearest-rank p95 6.137, worst 10.728). Other checks were running concurrently. This measures fresh clients against an existing deployment, not a fresh server. [20 votes to the next visible frame](https://github.com/PJB1906/firefly/releases/download/v2.0.0/Vote-timings.csv) on the first 2.0 deployment took 527–735 ms, median 575 ms. A separate run of 200 sequential stream updates excluding rendering had median 510 ms, p95 807 ms, worst 1,925 ms and 194 under a second. The QR exercise saw one 1,034 ms vote and a 1,059 ms handoff. Neither startup nor subsecond delivery is guaranteed.
+
+[Download the pilot kit and timing samples](https://github.com/PJB1906/firefly/releases/download/v2.0.0/Firefly-Pilot-Kit.zip). The release checks span successive 2.0 builds. Provider and benchmark runs were not repeated after the status and overdue-lab fixes.
+
 ## Version 1.7.0 · No Team Left Behind
 
 The release suite passed 24 backend tests and 8 Flutter tests. The ten-team test covers different numerical problems, authorization and invalidation on repeat. Use `dart run firefly_flutter/tool/inclusion.dart --cloud` for the four-room comparison exercise. Use `dart run firefly_flutter/tool/speed.dart --cloud --extended` for 200 sequential vote-to-stream observations. Stream timings exclude browser rendering.

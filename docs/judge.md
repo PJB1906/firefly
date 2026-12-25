@@ -1,14 +1,14 @@
-# Firefly 1.7 · Judge walkthrough
+# Firefly 2.0 · Judge walkthrough
 
 [Judge Mode](https://firefly-lab.serverpod.space/?demo=judge) · [Two devices](https://firefly-lab.serverpod.space/?demo=live) · [Simulated failures](https://firefly-lab.serverpod.space/?demo=blackout)
 
 ## On one laptop
 
-Open Judge Mode and select **Start guided challenge**. A single screen runs teacher and team sessions in one live Serverpod room. Release the pendulum and submit the reading. Pick **Team 2 lost its phone**, inspect the retained evidence and approve the transfer. Check the three sky frames and cast two independent predictions. The working phone now represents both groups. The teacher can reveal when the votes are in. Reset creates a fresh challenge.
+Open Judge Mode and select **Start guided challenge**. A single screen runs teacher and team sessions in one live Serverpod room. Release the pendulum and submit the reading. Pick **Team 2 lost its phone**, inspect the retained evidence and approve the transfer. Check the three sky frames and cast two independent predictions. The working phone now represents both groups. Switch team tabs to answer a changed clue. A second miss calls for a peer or the teacher. The teacher can explicitly skip remaining checks. Open **Class report** in the debrief and download it on the web. Reset creates a fresh challenge.
 
 ## Judge’s Challenge
 
-[Open a six-team room](https://firefly-lab.serverpod.space/?demo=challenge). Press Team 2, then Team 4. These flags simulate failure. They never disconnect a real device. Each change starts Autopilot. Scroll to the plan, protect the first suggested recipient, or cut the available time to 45 seconds. Review the proposal. Approve if you can deliver any required QR codes. Mission replay → What if? compares the alternatives scored at approval. Equal routes and ties are possible. This view does not rerun a classroom or predict pupil outcomes.
+[Open a six-team room](https://firefly-lab.serverpod.space/?demo=challenge). Press Team 2, then Team 4. These flags simulate failure. They never disconnect a real device. Each change starts Autopilot. Review the plan beside the map, protect the first suggested recipient, or cut the available time to 45 seconds. Review the proposal. Approve if you can deliver any required QR codes. Mission replay → What if? compares the alternatives scored at approval. Matching routes are grouped. Compare the consequences of waiting, reconnecting, a third failure and a 45-second deadline. This view does not rerun a classroom or predict pupil outcomes.
 
 ## One phone, two groups
 
@@ -16,7 +16,7 @@ Host a two-team room and use **Invite by QR** on the laptop. Join Team 1 from th
 
 Open **Science mosaic** after all reports are verified. Each team has a numeric investigation based on shared evidence. With ten groups, the ten prompts cover timing, sector coverage, motion, repeatability, prediction, error and consistency. The two underlying simulated instruments remain the same.
 
-**Flight Director 3.0** checks a changed case after a prediction fits both clues. One miss prompts a hint. Two misses request a peer who has already verified their own comparison, or the teacher until a peer qualifies. Revise the original vote to invalidate the comparison. The checks and peer suggestions are rule-based. OpenRouter can inspect the room and propose an intervention. The teacher controls transfers and can reveal before the optional activities finish.
+**Flight Director 4.0** checks a changed case after a prediction fits both clues. One miss prompts a hint. Two misses request a peer who has already verified their own comparison, or the teacher until a peer qualifies. Revise the original vote to invalidate the comparison. The checks and peer suggestions are rule-based. OpenRouter can inspect the room and propose an intervention. The teacher controls transfers and can reveal before the optional activities finish.
 
 ## With a volunteer
 
