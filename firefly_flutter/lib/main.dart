@@ -22,6 +22,7 @@ import 'export_native.dart' if (dart.library.js_interop) 'export_web.dart';
 
 part 'controller.dart';
 part 'living.dart';
+part 'universe.dart';
 part 'command.dart';
 part 'studio.dart';
 part 'rescue.dart';

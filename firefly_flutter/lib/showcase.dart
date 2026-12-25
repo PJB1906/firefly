@@ -35,8 +35,10 @@ class _ShowcaseState extends State<Showcase>
 
   bool busy = false, failed = false, finished = false, exiting = false;
   int frame = 0;
+  bool injected = false;
   int? measured;
   int team = 1;
+  bool requested = false;
   Json? proposal;
   String? error;
   Json get host => screens[0]!;
@@ -140,6 +142,12 @@ class _ShowcaseState extends State<Showcase>
 
   Future<void> run(int role, String act, Object arg) async {
     if (busy) return;
+    if (act == 'reveal' &&
+        (host['tasks'][1]['owner'] != 1 ||
+            pendingProof(host) > 0 ||
+            !Participation(host).ready)) {
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -171,7 +179,10 @@ class _ShowcaseState extends State<Showcase>
           proposal = null;
           frame = 0;
         }
-        if (act == 'repeat') frame = 0;
+        if (act == 'repeat') {
+          injected = true;
+          frame = 0;
+        }
         // Show the remote reaction, even if the acknowledgement came first.
         for (
           int i = 0;
@@ -217,28 +228,7 @@ class _ShowcaseState extends State<Showcase>
 
   Future<void> choose(int i) async {
     final rev = host['rev'];
-    if (pendingProof(host) > 0) {
-      final confirm = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: const Text('Skip remaining checks?'),
-          content: Text(
-            '${pendingProof(host)} comparisons remain. Let each team try a changed clue or record the unfinished checks.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Keep learning'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Reveal early'),
-            ),
-          ],
-        ),
-      );
-      if (confirm != true || !mounted) return;
-    }
+    if (pendingProof(host) > 0 || !Participation(host).ready) return;
     await run(0, 'reveal', '$i|$rev');
   }
 
@@ -246,6 +236,12 @@ class _ShowcaseState extends State<Showcase>
     final r = Participation(host);
     final transfer = host['tasks'][1]['owner'] == 1;
     final retry = host['tasks'][1]['status'] == 'review';
+    if (e.seconds != null && !transfer && !requested && !busy && !retry) {
+      requested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !exiting) unawaited(run(0, 'consult', ''));
+      });
+    }
     return box(
       stack([
         actions([
@@ -303,8 +299,17 @@ class _ShowcaseState extends State<Showcase>
                   : 'Both comparisons verified. Choose the class prediction.',
             ),
             small,
-            tag('Teacher   /   Reveal planet', color: gold),
-            PlanetRow(clues: false, pick: choose),
+            if (pendingProof(host) == 0) ...[
+              tag('Teacher   /   Reveal planet', color: gold),
+              PlanetRow(clues: false, pick: choose),
+            ] else ...[
+              guidance(host, team),
+              copy(
+                'Finish both checks to unlock the planet.',
+                size: 13,
+                color: gold,
+              ),
+            ],
           ],
         ] else if (retry) ...[
           copy(
@@ -318,7 +323,7 @@ class _ShowcaseState extends State<Showcase>
         ] else if (proposal != null) ...[
           KeyedSubtree(
             key: approvalKey,
-            child: tag('Flight director · built-in', color: gold),
+            child: tag('Flight Director 5.0 · automatic review', color: gold),
           ),
           small,
           for (final String line in proposal!['steps'])
@@ -335,14 +340,14 @@ class _ShowcaseState extends State<Showcase>
             ),
             TextButton(
               onPressed: () => setState(() => proposal = null),
-              child: const Text('Cancel'),
+              child: const Text('Pause'),
             ),
           ]),
         ] else if (e.seconds != null && !transfer) ...[
-          copy('Try a disruption or continue the survey on Team 2.'),
+          copy('Team 2 is offline. Review a backup to unlock the survey.'),
           small,
           action(
-            'Team 2 lost its phone',
+            'Review recovery',
             () => run(0, 'consult', ''),
             secondary: true,
             icon: Icons.phonelink_erase,
@@ -364,10 +369,31 @@ class _ShowcaseState extends State<Showcase>
         : e.seconds == null
         ? 1
         : host['tasks'][1]['owner'] as int;
+    if (e.seconds != null && !e.ready && role == 2) {
+      return box(
+        stack([
+          tag('02    /    Simulated interruption', color: coral),
+          small,
+          title('Team 2 lost its phone', size: 25),
+          small,
+          copy('Sky survey paused. The clock reading is safe.', size: 14),
+          gap,
+          Universes(host, proposal, {2}, compact: true),
+        ]),
+        border: coral.withValues(alpha: .6),
+      );
+    }
     final view = screens[role]!;
     final t = view['tasks'][e.seconds == null ? 0 : 1] as Json;
     final job = t['ticket'] == null ? null : Packet.decode(t['ticket']);
     final check = view['check'];
+    final mission = (host['missions'] as List? ?? [])
+        .cast<Json>()
+        .where((m) => m['id'] == role)
+        .firstOrNull;
+    final voted = view['votes']['$role'] != null;
+    final review = mission?['state'] == 'review';
+    final all = Participation(host).ready;
     if (view['rev'] != host['rev'] || job == null && !e.ready) {
       return box(copy('Receiving team update…'));
     }
@@ -376,7 +402,18 @@ class _ShowcaseState extends State<Showcase>
         tag('02   /   Team $role', color: lilac),
         gap,
         if (e.ready) ...[
-          title('Light your star', size: 28),
+          title(
+            !voted
+                ? 'Light your star'
+                : review
+                ? 'Check your vote'
+                : !all
+                ? 'Pass the phone'
+                : mission?['state'] == 'verified'
+                ? 'Comparison verified'
+                : 'Change one clue',
+            size: 26,
+          ),
           small,
           actions([
             for (final i in [1, 2])
@@ -396,20 +433,22 @@ class _ShowcaseState extends State<Showcase>
                   child: Text(check['options'][i]),
                 ),
             if (check['hint'] != null) copy(check['hint']),
-          ] else
+          ] else if (!voted)
             copy(
               host['away'].contains(role)
                   ? 'Shared device · pass to Team $role. Your vote lights a separate star.'
                   : 'Tap a planet to vote. Pass the screen for the next team.',
             ),
-          PlanetRow(
-            choice: view['votes']['$role'],
-            clues: false,
-            pick: (i) => host['desks']?['$role'] == 1
-                ? run(1, 'share', "${host['rev']}.$role.$i")
-                : run(role, 'vote', i),
-          ),
-          if (view['votes']['$role'] != null) ...[
+          if (review) guidance(host, role),
+          if (!voted || review)
+            PlanetRow(
+              choice: view['votes']['$role'],
+              clues: false,
+              pick: (i) => host['desks']?['$role'] == 1
+                  ? run(1, 'share', "${host['rev']}.$role.$i")
+                  : run(role, 'vote', i),
+            ),
+          if (voted && all && !review) ...[
             for (final Json m in host['missions'] ?? [])
               if (m['id'] == role)
                 CaseCard(
@@ -421,7 +460,14 @@ class _ShowcaseState extends State<Showcase>
                   key: ValueKey('case-$role'),
                 ),
           ],
-          if (view['votes']['$role'] != null)
+          if (voted &&
+              mission?['state'] == 'verified' &&
+              pendingProof(host) > 0)
+            action(
+              'Pass to Team ${3 - role}',
+              () => setState(() => team = 3 - role),
+            ),
+          if (voted)
             copy(
               'Vote received · ${worlds[view['votes']['$role']].label}',
               color: mint,
@@ -468,6 +514,16 @@ class _ShowcaseState extends State<Showcase>
           copy('Ask the teacher to reopen this observation.')
         else ...[
           title('Search for moons', size: 28),
+          if (frame == 0 && !injected)
+            TextButton.icon(
+              icon: const Icon(Icons.science_outlined, size: 16),
+              label: const Text('Optional · inject a bad reading'),
+              onPressed: () => run(
+                role,
+                'report',
+                Packet.report(job!, job['signal'] == 1 ? 0 : 1, [0, 0, 0, 0]),
+              ),
+            ),
           small,
           copy('Frame ${frame + 1} of 3 · Does the gold point move?'),
           copy(
@@ -566,6 +622,10 @@ class _ShowcaseState extends State<Showcase>
           box(
             stack([
               tag('Mission debrief', color: gold),
+              copy(
+                '${host["impact"]["recovered"]} recovered lab · ${host["impact"]["verified"]} checks passed',
+                color: mint,
+              ),
               small,
               title(
                 w.index == host['claim']

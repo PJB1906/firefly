@@ -467,9 +467,15 @@ class Flight extends ChangeNotifier {
   Future<void> collect(String packet) => protect(() async {
     final p = Packet.parse(packet, 'R', 7);
     if (p.first != code) throw const FormatException('Wrong room.');
+    if (role == 0) previewPackets(room, [...queue, packet]);
     if (!queue.contains(packet)) queue.add(packet);
     await Local.save('outbox-$code', queue);
-    await flush();
+    if (!disconnected) {
+      await flush();
+    } else {
+      notice('Saved offline. Waiting for Serverpod verification.');
+      unawaited(refresh());
+    }
     go('board');
   });
 }

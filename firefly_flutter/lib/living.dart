@@ -3,12 +3,21 @@ part of 'main.dart';
 class Galaxy extends StatefulWidget {
   final Flight app;
   final bool large;
-  const Galaxy(this.app, {super.key, this.large = false});
+  final Json? plan;
+  final ValueChanged<int>? toggle;
+  const Galaxy(
+    this.app, {
+    super.key,
+    this.large = false,
+    this.plan,
+    this.toggle,
+  });
   @override
   State<Galaxy> createState() => _Galaxy();
 }
 
 class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
+  int? selected;
   late final AnimationController clock = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 5),
@@ -33,8 +42,20 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final a = widget.app, r = a.room;
     final ok = a.tasks.where((t) => t['status'] == 'accepted').length;
-    final silent = a.signalUnknown ? <int>{} : a.quiet;
-    final label = a.tr('Living Classroom Galaxy', 'कक्षा की आकाशगंगा');
+    final silent = <int>{
+      if (!a.signalUnknown) ...a.quiet,
+      ...List<int>.from(r['flags'] ?? []),
+    };
+    final selectedTask = a.tasks.where((t) => t['id'] == selected).firstOrNull;
+    final assignment = selectedTask == null
+        ? null
+        : (widget.plan?['moves'] as List? ?? [])
+              .cast<Json>()
+              .where((m) => m['id'] == selected)
+              .firstOrNull;
+    final checks = (r['missions'] as List? ?? []).cast<Json>();
+    final selectedCheck = checks.where((c) => c['id'] == selected).firstOrNull;
+    final label = a.tr('Living Classroom Galaxy 2.0', 'कक्षा की आकाशगंगा');
     return box(
       stack([
         tag(label),
@@ -49,26 +70,96 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
                 ? MediaQuery.sizeOf(context).height * .62
                 : a.role == -1
                 ? 375
-                : 202,
+                : a.tasks.length > 7
+                ? 270
+                : 224,
             width: double.infinity,
             child: Semantics(
               label: '$label, $ok verified, quiet teams ${silent.join(", ")}',
-              child: CustomPaint(painter: SkyMap(a.tasks, r, silent, clock)),
+              child: LayoutBuilder(
+                builder: (_, c) => Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CustomPaint(
+                      painter: SkyMap(
+                        a.tasks,
+                        r,
+                        silent,
+                        clock,
+                        widget.plan,
+                        selected,
+                      ),
+                    ),
+                    for (final t in a.tasks)
+                      for (final o in [
+                        orbitPoint(c.biggest, t['id'], a.tasks.length),
+                      ])
+                        Positioned(
+                          left: o.dx - 22,
+                          top: o.dy - 22,
+                          width: 44,
+                          height: 44,
+                          child: Semantics(
+                            button: true,
+                            label: 'Inspect satellite ${t["id"]}',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(24),
+                              onTap: () => setState(
+                                () => selected = selected == t['id']
+                                    ? null
+                                    : t['id'],
+                              ),
+                            ),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
+        if (selectedTask != null) ...[
+          box(
+            stack([
+              actions([
+                tag('Team $selected', color: gold),
+                copy(
+                  '${selectedTask["kind"]} · ${selectedTask["status"]} · ${selectedTask["members"]} places',
+                  size: 14,
+                  color: paper,
+                ),
+              ]),
+              copy(
+                'Device ${selectedTask["owner"]}${assignment == null ? "" : " → proposed device ${assignment["owner"]}"} · ${selectedCheck?["state"] ?? "collect evidence"}',
+                size: 13,
+              ),
+              guidance(r, selected!),
+              if (widget.toggle != null && !r['away'].contains(selected))
+                TextButton(
+                  onPressed: () => widget.toggle!(selected!),
+                  child: Text(
+                    (r['flags'] ?? []).contains(selected)
+                        ? 'Restore signal flag'
+                        : 'Flag device failure',
+                  ),
+                ),
+            ]),
+            pad: 10,
+            color: ink,
+          ),
+        ],
         copy(
           a.tr(
-            '✓ report   •   ★ vote   •   ! signal gap   •   → handoff',
+            'Tap a satellite   ·   ! offline   ·   violet review   ·   ★ verified',
             '✓ माप   •   ★ मत   •   ! संपर्क टूटा   •   → हस्तांतरण',
           ),
           size: 13,
         ),
         if (a.signalUnknown)
           copy('Presence unavailable. Check devices.', color: gold),
-        if (silent.isNotEmpty)
+        if (!a.signalUnknown && a.quiet.isNotEmpty)
           copy(
-            'No signal for 18+ seconds · ${silent.join(", ")}. Confirm before moving work.',
+            'No signal for 18+ seconds · ${a.quiet.join(", ")}. Confirm before moving work.',
             color: gold,
           ),
       ]),
@@ -76,12 +167,30 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
   }
 }
 
+Offset orbitPoint(Size s, int id, int count) {
+  final z = math.pi * 2 * (id - 1) / count - .5 * math.pi;
+  return s.center(Offset.zero) +
+      Offset(
+        math.min(s.width * .39, s.height * .91) * math.cos(z),
+        s.height * .384 * math.sin(z),
+      );
+}
+
 class SkyMap extends CustomPainter {
   final List<Json> tasks;
   final Json room;
   final Set<int> quiet;
   final Animation<double> clock;
-  SkyMap(this.tasks, this.room, this.quiet, this.clock) : super(repaint: clock);
+  final Json? proposal;
+  final int? selected;
+  SkyMap(
+    this.tasks,
+    this.room,
+    this.quiet,
+    this.clock,
+    this.proposal,
+    this.selected,
+  ) : super(repaint: clock);
   @override
   void paint(Canvas c, Size s) {
     final mid = s.center(Offset.zero),
@@ -164,7 +273,15 @@ class SkyMap extends CustomPainter {
         ..color = mint,
     );
     for (final t in tasks) {
-      final i = t['id'] as int, k = t['owner'] as int, o = at(i), dest = at(k);
+      final proposed = (proposal?['moves'] as List? ?? [])
+          .cast<Json>()
+          .where((m) => m['id'] == t['id'])
+          .firstOrNull;
+      final pathColor = proposed != null ? gold : mint;
+      final i = t['id'] as int,
+          k = (proposed?['owner'] ?? t['owner']) as int,
+          o = at(i),
+          dest = at(k);
       if (i != k) {
         final path = Path()
           ..moveTo(o.dx, o.dy)
@@ -174,7 +291,7 @@ class SkyMap extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.5
-            ..color = gold,
+            ..color = pathColor,
         );
         final arc = path.computeMetrics().first;
         dot(arc.getTangentForOffset(phase * arc.length)!.position, 4, paper);
@@ -190,19 +307,41 @@ class SkyMap extends CustomPainter {
           down = quiet.contains(i) || room['away'].contains(i),
           lit = room['lit'].contains(i),
           done = t['status'] == 'accepted';
-      final color = down
-          ? gold
-          : done
+      final state = (room['missions'] as List? ?? [])
+          .cast<Json>()
+          .where((m) => m['id'] == i)
+          .firstOrNull?['state'];
+      final verified = state == 'verified';
+      final color = verified
           ? mint
+          : down
+          ? coral
+          : ['review', 'hint', 'peer'].contains(state) ||
+                t['status'] == 'review'
+          ? lilac
+          : done
+          ? gold
           : ice;
+      if (selected == i || verified || down) {
+        c.drawCircle(
+          o,
+          18 + (down ? phase * 6 : 0),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = color.withValues(alpha: selected == i ? 1 : .5)
+            ..strokeWidth = selected == i ? 2 : 1,
+        );
+      }
       glow(o, color, 23 + 4 * math.sin(phase * 6.28 + i));
       dot(o, 14, ink);
       label(
         o,
-        '$i${down
+        '$i${verified
+            ? '★'
+            : down
             ? "!"
             : lit
-            ? "★"
+            ? "•"
             : done
             ? "✓"
             : ""}',
@@ -501,7 +640,12 @@ class _Pilot extends State<Pilot> {
           tag('Team network'),
           copy('Failed phones in coral, protected teams in violet.', size: 13),
         ],
-        TransferMap(r, p, a.signalUnknown ? <int>{} : a.quiet.toSet()),
+        small,
+        Galaxy(
+          a,
+          plan: p,
+          toggle: (id) => control(flag: id, active: true),
+        ),
         if (r['support'] != 0)
           copy('Protected · Team ${r["support"]}', color: lilac, size: 13),
       ]),
@@ -511,7 +655,7 @@ class _Pilot extends State<Pilot> {
       stack([
         Row(
           children: [
-            Expanded(child: tag('Flight Director 4.0', color: mint)),
+            Expanded(child: tag('Flight Director 5.0', color: mint)),
             ExcludeSemantics(child: copy('Autopilot', size: 13)),
             Semantics(
               label: 'Autopilot',
@@ -522,6 +666,7 @@ class _Pilot extends State<Pilot> {
             ),
           ],
         ),
+        if (judge || enabled) FlightPath(r),
         if (!enabled)
           copy(
             'Turn on Autopilot to watch for signal loss and compare transfer routes.',
@@ -674,8 +819,21 @@ class _Pilot extends State<Pilot> {
                 )
               : stack([card, small, advice], align: CrossAxisAlignment.stretch),
         )
-      else
+      else ...[
         advice,
+        small,
+        Galaxy(a, toggle: (id) => control(flag: id, active: true)),
+      ],
+      if (judge || missing.isNotEmpty || away.isNotEmpty) ...[
+        small,
+        box(
+          Universes(r, p, {
+            ...flagged,
+            ...away,
+            if (!a.signalUnknown) ...a.quiet,
+          }),
+        ),
+      ],
       if (enabled)
         ExpansionTile(
           title: copy('Devices, model & time limit', size: 14),

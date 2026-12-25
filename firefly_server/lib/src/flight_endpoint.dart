@@ -994,6 +994,24 @@ class FlightEndpoint extends Endpoint {
               }
             }
             data['conflicts'] = conflicts.toList();
+            // A bounded journal records changes of plan, not repeated snapshots.
+            final policy = TeachingLoop(data, loop.instructions(0)).evaluate();
+            final next = policy['steps'].first as Json;
+            final journal = (data['decisions'] ??= <dynamic>[]) as List;
+            if (journal.isEmpty ||
+                journal.last['key'] != next['key'] ||
+                journal.last['team'] != next['team'] ||
+                journal.last['prompt'] != next['prompt']) {
+              journal.add({
+                ...next,
+                'revision': room.revision + 1,
+                'verified': policy['verified'],
+              });
+              if (journal.length > 40) journal.removeAt(0);
+            }
+            if (op == 'approve') {
+              data['approvals'] = (data['approvals'] ?? 0) + 1;
+            }
             final stage = loop.summary;
             if (stage != before['objective']) {
               data['objective'] = stage;
@@ -1119,6 +1137,8 @@ class FlightEndpoint extends Endpoint {
       if (role == 0) ...{
         'events': data['events'] ?? [],
         'skipped': data['skipped'] ?? 0,
+        'decisions': data['decisions'] ?? [],
+        'approvals': data['approvals'] ?? 0,
         'impact': {
           'verified': Learning(
             data,
@@ -1176,7 +1196,19 @@ class FlightEndpoint extends Endpoint {
       if (data['water'] == null && data['solo'] != true) ...{
         'field': data['field'] ?? [],
         'objective': Learning(data).summary,
-        if (role >= 0) 'missions': Learning(data).instructions(role),
+        if (role >= 0) ...{
+          'missions': Learning(data).instructions(role),
+          'guidance': [
+            for (final item in TeachingLoop(
+              data,
+              Learning(data).instructions(0),
+            ).evaluate()['steps'])
+              if (role == 0 ||
+                  item['team'] == role ||
+                  data['desks']?['${item["team"]}'] == role)
+                item,
+          ],
+        },
         if (role == 0) 'alternatives': data['alternatives'] ?? [],
       },
       'rev': room.revision,

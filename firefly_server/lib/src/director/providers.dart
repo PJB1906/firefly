@@ -322,14 +322,14 @@ class Providers {
       <String, dynamic>{
         'role': 'system',
         'content':
-            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. For a question about moons or the sky use orbit. For a question about mass, swings or timing use gravity. Otherwise use auto. No team numbers means an empty list. Protected teams are never lost teams. Classroom inspection ($tool) = ${jsonEncode(result)}. Evidence ${jsonEncode(evidence)}. Vote summary ${jsonEncode(review)}. Candidate allocations ${jsonEncode(simulation)}.',
+            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. For a question about moons or the sky use orbit. For a question about mass, swings or timing use gravity. Otherwise use auto. No team numbers means an empty list. Protected teams are never lost teams. Classroom inspection ($tool) = ${jsonEncode(result)}. Evidence ${jsonEncode(evidence)}. Vote summary ${jsonEncode(review)}. Candidate allocations ${jsonEncode(simulation)}. For recovery only, interpret indirect preferences. Choose topic familiar to preserve instrument expertise, online to avoid QR, spread to minimize peak load, or auto if unspecified. Never specify recipients.',
       },
       <String, dynamic>{'role': 'user', 'content': requestText},
     ];
     final decision = await _call(client, context, [
       _tool(
         'propose',
-        'recover lost phones, restore returned devices, retry disputed trials, checkpoint a misconception, priority for limited time, diagnose otherwise. Only include teams explicitly named for recover/restore/retry. Use auto topic unless a particular subject was requested.',
+        'recover lost phones, restore returned devices, retry disputed trials, checkpoint a misconception, priority for limited time, diagnose otherwise. Only include teams explicitly named for recover/restore/retry. Choose a recovery priority only when requested, or auto. For checkpoint choose subject.',
         {
           'intent': {'type': 'string', 'enum': choices},
           'teams': {
@@ -338,7 +338,13 @@ class Providers {
           },
           'topic': {
             'type': 'string',
-            'enum': ['auto', 'gravity', 'orbit', 'reasoning'],
+            'enum': [
+              'auto',
+              'gravity',
+              'orbit',
+              'reasoning',
+              if (tool == 'inspect_load') ...['familiar', 'online', 'spread'],
+            ],
           },
         },
       ),

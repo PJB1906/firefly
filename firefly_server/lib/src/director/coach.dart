@@ -201,7 +201,13 @@ class Coach {
 
   Json plan(String intent, List<int> teams, String topic) {
     if (!intents.contains(intent) ||
-        !['auto', 'gravity', 'orbit', 'reasoning'].contains(topic) ||
+        ![
+          'auto',
+          'gravity',
+          'orbit',
+          'reasoning',
+          if (intent == 'recover') ...['familiar', 'online', 'spread'],
+        ].contains(topic) ||
         teams.any((n) => n < 1 || n > size) ||
         teams.length > size) {
       throw FormatException(
@@ -324,9 +330,22 @@ class Coach {
           'score': score,
         });
       }
-      final best = options.reduce((a, b) => a['score'] <= b['score'] ? a : b);
+      final preference = const {
+        'familiar': 'switches',
+        'online': 'qr',
+        'spread': 'peak',
+      }[topic];
+      // The model can suggest an objective. It never chooses a recipient.
+      final best = options.reduce((a, b) {
+        if (preference != null && a[preference] != b[preference]) {
+          return a[preference] < b[preference] ? a : b;
+        }
+        return a['score'] <= b['score'] ? a : b;
+      });
       result['options'] = options;
       result['rationale'] = [
+        if (preference != null)
+          'Priority · ${{'familiar': 'same instrument', 'online': 'fewer QR transfers', 'spread': 'lowest peak workload'}[topic]}',
         if (support > 0) 'T$support excluded by the teacher',
         if (quiet.isNotEmpty)
           'No signal from ${quiet.map((i) => "T$i").join(", ")}',

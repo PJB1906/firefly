@@ -135,7 +135,7 @@ class Lobby extends StatelessWidget {
             } else if (page == 'film') {
               final ok = await launchUrl(
                 Uri.parse(
-                  'https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4',
+                  'https://pjb1906.github.io/firefly/',
                 ),
                 mode: LaunchMode.externalApplication,
               );

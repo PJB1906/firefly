@@ -393,6 +393,12 @@ class _BoardState extends State<Board> {
             endButton(context, app),
           ],
         ]),
+        if (host &&
+            !app.solo &&
+            (app.disconnected || app.queue.isNotEmpty)) ...[
+          small,
+          FieldDesk(app),
+        ],
         if (!app.solo) ...[
           small,
           copy(
@@ -437,24 +443,10 @@ class _BoardState extends State<Board> {
           if (app.drill != null)
             BlackoutPanel(app)
           else ...[
-            if (room['goal'].toString().contains('Blackout') &&
-                room['goal'] != 'Judge Blackout') ...[
-              Galaxy(app),
-              gap,
-            ],
-
             DecisionPanel(app),
           ],
         ],
         if (!host && !app.solo) ...[gap, Galaxy(app)],
-        if (host &&
-            app.drill == null &&
-            !app.solo &&
-            (!room['goal'].toString().contains('Blackout') ||
-                room['goal'] == 'Judge Blackout')) ...[
-          gap,
-          Galaxy(app),
-        ],
         if (host && app.drill == null && room['intervention'] != null) ...[
           gap,
           QuestionAnchor(

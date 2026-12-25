@@ -1,5 +1,21 @@
 # Firefly verification
 
+## Version 3.0.0 · Flight Director 5.0
+
+**Android build 18 and the public Serverpod app.** The deployed JavaScript matched the local release hash. The install was verified against the release APK on one physical Android device. On that phone, the guided run retained a five-second reading, compared one reachable lab with two, transferred the survey, rejected a deliberately bad observation and accepted a repeat. A moving point identified Earth. Two stars and two verified comparisons unlocked the correct debrief. The device stayed online.
+
+**Browser checks on build 18.** The guided room blocked an early survey and early reveal, accepted a retry after transfer, offered a hint after a miss and switched from teacher help to a verified peer. Six-team checks covered protecting the first helper, an all-phones-down refusal, two accepted replacement readings and anonymous report export. The 390-pixel browser also completed recovery. The Last Drop reached the survey decision. A separate disconnected browser caused a proposed handoff that was withdrawn on reconnect. Five crew roles were checked.
+
+**QR round trip.** Chrome loaded all sessions online. With the lab browser offline, its first camera scan received a sky assignment. After three frames it generated a return code. The teacher browser was then taken offline before its first scan. One provisional result waited for sync. After reconnection the server accepted it. The class corrected Mars to Venus, recorded Team 2’s vote, revealed Venus, answered an exit question and closed the room. The camera feeds used generated QR frames. Real cameras were not retested for 3.0. A browser must finish loading its decoder online. The packet text remains available.
+
+**Latency.** A 20-vote Serverpod stream run on the first 3.0 deployment gave 433–606 ms, median 497.5 ms. The separate final browser run measured 569 ms to join, 630 ms for the first report, 750 ms for the handoff, 1,452 ms for a vote and 591 ms for reveal. These measure from the browser action to the other browser exposing the update. They include browser overhead. Five fresh Chrome visits on build 18 reached first contentful paint in 580–1,732 ms (median 596 ms). The guided button became available in 4,985–5,527 ms (median 5,123 ms). Concurrent browser tests were sometimes slower. No one-second guarantee.
+
+**Repeatable tests.** Static analysis was clean. The 3.0 suite passed 45 server/core tests, 9 Flutter tests and 100 regression fixtures. The first 3.0 rollout recovered both labs in all 15 pairs of simulated failures among six devices. The last build changed the browser decoder loading, signal labels and guided retry button. The server logic stayed the same. Use the [pilot kit](https://github.com/PJB1906/firefly/releases/download/v3.0.0/Firefly-Pilot-Kit.zip) for raw stream times, scripted outcomes, an anonymous example and a blank protocol. There are no student outcome data.
+
+**Model boundaries.** Gnani transcribed a fictional teacher’s Hindi command. The free model returned an unusable plan on that run and the built-in path handled the transfer. A separate [preference comparison](claude.md) succeeded on Haiku and free OpenRouter. The film uses an explicitly labelled Sonnet example from 2.1, simulated QR camera feeds, edited sessions, prior mission visuals and explanatory animation.
+
+With Playwright and Chrome available, run `node tool/guided.cjs` for the networked guided path and `node tool/startup.cjs` for cold visits. Set `FIREFLY_VISITS=5` for the shorter startup check. Both use the public Judge Mode by default. Set `FIREFLY_URL` to test a local Judge Mode URL.
+
 ## Version 2.1.0 · Teacher-selected Claude review
 
 **Local.** Static analysis was clean. All 39 server tests, nine Flutter tests and 100 scripted scenarios passed. In the database concurrency test, four sessions competed for the last available Sonnet reservation. Exactly one succeeded. See [budget tests](../firefly_server/test/integration/budget_test.dart) and [routing and provider tests](../firefly_server/test/claude_test.dart).

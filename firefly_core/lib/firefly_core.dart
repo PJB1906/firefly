@@ -4,6 +4,7 @@ import 'lesson.dart';
 export 'lesson.dart';
 export 'team_speech.dart';
 export 'brief.dart';
+part 'expedition.dart';
 
 typedef Json = Map<String, dynamic>;
 

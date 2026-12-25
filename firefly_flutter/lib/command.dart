@@ -76,6 +76,11 @@ class Impact extends StatelessWidget {
       'Readings accepted': Evidence(r['tasks']).accepted.length,
       'Reassigned labs': d['affected'],
       'Recovered labs': d['recovered'],
+      'Verified readings outside recovered labs':
+          Evidence(r['tasks']).accepted.length - (d['recovered'] as int),
+      'Approved interventions': r['approvals'] ?? 0,
+      'Director decisions retained': (r['decisions'] as List? ?? []).length,
+      'Teams still awaiting checks': round.size - (d['verified'] as int),
       'Team votes': round.lit.length,
       'Conflicting predictions': d['review'],
       'Teams that corrected a conflict': d['corrected'] ?? 0,

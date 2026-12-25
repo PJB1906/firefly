@@ -12,7 +12,8 @@
   <link rel="preload" as="fetch" href="assets/assets/config.json" crossorigin>
   <link rel="modulepreload" href="canvaskit/chromium/canvaskit.js">
   <link rel="preload" href="canvaskit/chromium/canvaskit.wasm" as="fetch" crossorigin>
-  <link rel="manifest"  href="manifest.json">
+  <link rel="preconnect" href="https://firefly-lab.serverpod.space">
+  <link rel="manifest"   href="manifest.json">
   <link rel="icon" href="favicon.png">
   <title>Firefly · Mystery Planet</title>
   <style>
@@ -24,7 +25,7 @@
     #start progress{display:block;accent-color:#ffda81;width:215px;height:6px;margin:32px auto 18px}
     #start a{color:#93eaff;padding:12px;display:inline-block}
     #start #route a{font-size:14px;font-weight:600;text-decoration:none;margin:4px;padding:9px 14px;border-radius:10px;border:1px solid #89cfff40;background:#13233e}
-    #start #route a:first-child{color:#071327;background:#ffd16d}
+    #start #route a:focus-visible{outline:3px solid #fff} #start .direct{font-size:14px;color:#aff5da;text-decoration:none} #start #route a:first-child{color:#071327;background:#ffd16d}
     #start .orbit{width:78px;height:78px;border-radius:50%;border:1px solid #9ab6ff63;margin:0 auto 28px;animation:turn 4s linear infinite}
     #start .orbit:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#ffda81;box-shadow:0 0 20px 6px #ffd16d99;margin:4px}
     @keyframes turn{to{transform:rotate(360deg)}}
@@ -37,10 +38,11 @@
   <h1>Mystery Planet</h1>
   <p id="brief">Fifty students. Ten shared phones. Can your class find its planet with just one internet connection?</p>
   <nav id="route" aria-label="Start a mission"><a href="?demo=judge">Judge Mode</a><a href="?demo=live">Live Blackout</a><a href="?demo=blackout">60s simulation</a><a href="?demo=water">The Last Drop</a></nav>
+  <a class="direct" href="https://pjb1906.github.io/firefly/" target="_blank" rel="noopener">▶ Play the film while Firefly loads</a>
   <progress aria-label="Loading stages" value="1" max="4"></progress>
   <span id="stage" role="status">Loading the classroom…</span>
   <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
-    <a href="https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4" target="_blank" rel="noopener">Watch the film</a>
+    <a href="https://pjb1906.github.io/firefly/" target="_blank" rel="noopener">Watch the film</a>
     <a href="">Retry</a>
   </div>
 </main>
@@ -54,14 +56,14 @@
   if(location.search)document.querySelector('#route').hidden=true;
   if(mode==='judge'){
     document.querySelector('#start h1').textContent='Rescue a classroom';
-    document.querySelector('#brief').textContent='One phone has failed. Choose your setup while the room loads.';
+    document.querySelector('#brief').textContent='Choose a mission now. In guided play, two teams must share one working phone.';
     document.querySelector('#route').hidden=false;
     document.querySelector('#route').innerHTML='<a href="?demo=1">Start guided challenge</a><a href="?demo=challenge">Free play</a><a href="?demo=live">Two devices</a>';
   }
   // Keep the in-flight engine and asset downloads when a visitor picks a route.
   document.querySelector('#route').addEventListener('click',e=>{
     const link=e.target.closest('a');
-    if(!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.fireflyStarted)return;
+    if(!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.fireflyStarted||Number(document.querySelector("#start progress").value)>=3)return;
     e.preventDefault();
     history.replaceState(null,'',link.href);
     document.querySelector('#brief').textContent='Opening '+link.textContent+'…';
@@ -79,15 +81,23 @@
  document.querySelector('#start h1').textContent='Break my classroom';
  document.querySelector('#brief').textContent='Choose a team to lose a phone. Then change the plan while the Director is watching.';
  }
-  // Keep the in-flight Flutter download when a judge chooses a route.
-  document.querySelector('#route').addEventListener('click',event=>{
-    const link=event.target.closest('a');
-    if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    if(document.querySelector('#start progress').value>=3)return;
-    event.preventDefault();
-    history.replaceState(null,'',link.href);
-    document.querySelector('#start h1').textContent=link.textContent;
-    document.querySelector('#brief').textContent='Opening your selection…';
+  // Match mobile_scanner 7.5.1's fallback. Load both decoder and binary
+  // while connected, without touching camera permissions or streaming video.
+  window.addEventListener('flutter-first-frame', async () => {
+    const id = 'mobile-scanner-zxing-wasm';
+    if (document.getElementById(id)) return;
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
+    script.onload = async () => {
+      if (document.getElementById(id)) return;
+      script.id = id;
+      try {
+        await window.ZXingWASM.prepareZXingModule({fireImmediately:true});
+      } catch (_) {
+        script.remove();
+      }
+    };
+    document.head.appendChild(script);
   });
   window.missionStage=(n,text)=>{
     const start=document.querySelector('#start');

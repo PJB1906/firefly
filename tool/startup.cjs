@@ -4,7 +4,11 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({channel:'chrome', args:['--enable-unsafe-swiftshader']});
   try {
     console.log('visit,html_ms,paint_ms,judge_ready_ms');
-    for (let i=1;i<=20;i++) {
+    const visits = Number(process.env.FIREFLY_VISITS || 20);
+    if (!Number.isInteger(visits) || visits < 1 || visits > 20) {
+      throw Error('Choose between 1 and 20 clean visits.');
+    }
+    for (let i=1;i<=visits;i++) {
       const ctx=await browser.newContext({viewport:{width:390,height:844}});
       try {
         const p=await ctx.newPage();

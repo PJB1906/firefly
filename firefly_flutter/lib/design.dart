@@ -213,7 +213,9 @@ void guide(BuildContext context, Flight app) {
                 TextButton.icon(
                   onPressed: () async {
                     final url = Uri.parse(
-                      'https://github.com/PJB1906/firefly${link.value}',
+                      link.key == 'Watch demo'
+                          ? 'https://pjb1906.github.io/firefly/'
+                          : 'https://github.com/PJB1906/firefly${link.value}',
                     );
                     if (!await launchUrl(
                       url,

@@ -11,6 +11,20 @@ The [shared parser](../firefly_core/lib/brief.dart) uses Sonnet for multiple fai
 
 The hosted 2.1 check used one real request per example. Both returned a proposal. The second kept Team 6 free, routed the work to Teams 1 and 3 and verified both replacement reports after approval. These two observations establish that routing worked. They cannot tell us whether Sonnet improves outcomes.
 
+## One teaching preference on 3.0
+
+Six simulated teams shared a room. Only Team 1 was connected. The teacher asked for Team 2’s lab to stay with a helper using the same instrument, even if it required a QR. Without sharing, the lab was stranded.
+
+| Route | Preferred objective | Proposed helper | Time to proposal |
+| --- | --- | --- | --- |
+| Built-in | Automatic | Team 1, online | 468 ms |
+| Claude Haiku 4.5 | Familiar instrument | Team 4, QR | 2,742 ms |
+| Free OpenRouter | Familiar instrument | Team 4, QR | 11,175 ms |
+
+The model selects a bounded preference. Serverpod computes and checks the actual assignment. Neither model could approve the move. One request per route shows a change in behaviour on this example. It cannot rank providers in general. Sonnet was not called again for 3.0.
+
+From firefly_server run `dart run tool/preference.dart` for the baseline. Add `--free` to include OpenRouter. Only add `--one-paid-review` to deliberately spend one Claude review. The tool creates and closes a live test room.
+
 ## Earlier two-step comparison
 
 [Case timings and sources](director-comparison.csv) · [Exact synthetic instructions and assertions](../firefly_server/tool/compare.dart)

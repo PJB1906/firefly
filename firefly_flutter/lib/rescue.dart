@@ -25,8 +25,8 @@ class Objective extends StatelessWidget {
         tag(
           host
               ? (hindi
-                    ? 'फ़्लाइट डायरेक्टर 4.0   /   लक्ष्य'
-                    : 'Flight Director 4.0   /   Learning goal')
+                    ? 'फ़्लाइट डायरेक्टर 5.0   /   लक्ष्य'
+                    : 'Flight Director 5.0   /   Learning goal')
               : (hindi
                     ? 'साझा फ़ोन   /   हर टीम की बारी'
                     : 'Crew desk   /   No team left behind'),
@@ -34,6 +34,7 @@ class Objective extends StatelessWidget {
         ),
         small,
         copy(r['objective'] ?? 'Collect the clues', color: paper),
+        if (!host && !hindi) guidance(r, role),
         if (host) ...[
           small,
           copy(
@@ -262,6 +263,17 @@ class Challenge extends StatelessWidget {
           onPressed: () => control({}, 0, 0),
           child: const Text('Clear constraints'),
         ),
+        TextButton(
+          onPressed: () => control(
+            {
+              for (int i = 1; i <= r['teams']; i++)
+                if (!away.contains(i)) i,
+            },
+            -1,
+            0,
+          ),
+          child: const Text('All phones fail'),
+        ),
         if (bad != null)
           TextButton(
             onPressed: () {
@@ -388,7 +400,7 @@ class _River extends CustomPainter {
         s.width,
         s.height * .79,
       );
-    for (final w in [28.0, 16.0, 4.0]) {
+    for (final w in [28.0, 16.0, 5.0]) {
       c.drawPath(
         p,
         Paint()

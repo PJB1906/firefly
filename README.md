@@ -1,16 +1,18 @@
-# Firefly 2.1 · No Team Left Behind
+# Firefly 3.0 · No Team Left Behind
 
 **If one phone dies, its group should still have a voice.** Firefly is a shared science lab for classrooms where learners outnumber connected devices. Designed for LightHouse × Serverpod, Track 01 · Here, Together.
 
-[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 163-second film**](https://github.com/PJB1906/firefly/releases/download/v2.1.0/Firefly-Demo.mp4) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v2.1.0/Firefly-Android.apk)
+[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 168-second film**](https://pjb1906.github.io/firefly/) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v3.0.0/Firefly-Android.apk)
 
 [![Firefly, a lander and a mystery planet](docs/mission.png)](https://firefly-lab.serverpod.space/?demo=judge)
 
-**One minute with Flight Director 4.0** · [Open the command centre](https://firefly-lab.serverpod.space/?demo=challenge) and flag two phones. Gold arrows propose a transfer. Protect the first recipient and see the route change. Open **Compare routes & what if?** to test a third failure. Mint arrows show approved assignments. Each replacement still needs a verified reading.
+**One minute with Flight Director 5.0** · [Open the command centre](https://firefly-lab.serverpod.space/?demo=challenge) and flag two phones. Gold arrows propose a transfer. Protect the first recipient and see the route change. Open **Compare routes & what if?** to test a third failure. Mint arrows show approved assignments. Each replacement still needs a verified reading.
 
 [100 scripted scenarios](docs/scenarios-200.json) · [What the agent can do](docs/director.md) · [Reproduce the checks](docs/verification.md)
 
 **Optional Claude review** · In **Ask director**, try “Team 2 lost its phone” and select **Claude · auto**. The free preview shows Haiku. Choose the two-phone example to see Sonnet. Only the labelled paid button spends a request. [Usage limits and comparison](docs/claude.md)
+
+**Living Classroom Galaxy 2.0** · Tap a numbered satellite to inspect the group, flag its phone or bring it back. Try **All phones fail**. The Director stops when no safe route remains. Open **Teaching plan** to see why it prioritised a team and how the next action changed.
 
 **Try to break the classroom.** [Launch the Judge’s Challenge](https://firefly-lab.serverpod.space/?demo=challenge). Flag Teams 2 and 4. Protect the first proposed recipient. Compare the revised plan and approve only if the teams can actually share. Inspect the approved alternatives under Mission replay → What if? End the room when finished.
 
@@ -24,7 +26,7 @@ Many classrooms have fewer connected devices than learners. Firefly gives each s
 
 ## Try it in under three minutes
 
-Select **Rescue a classroom → Start guided challenge**. It creates a real Serverpod room and three anonymous sessions on one display. Release the pendulum on the team side, then press **Team 2 lost its phone** on the teacher side. Review the built-in director’s workload comparison and approve. Send the sky observation from the replacement team, vote and light the constellation. Switch between the two teams to try the changed-clue checks. Teachers can explicitly choose to reveal early. For two physical screens, use **Host a class** and **Join a team** instead.
+Select **Rescue a classroom → Start guided challenge**. It creates a real Serverpod room and three anonymous sessions on one display. Send the pendulum reading. A simulated outage takes Team 2’s phone out of the experiment. **Parallel Universes** compares the labs in reach with and without sharing. Pause, then review the plan again. Approve the handoff to keep the first reading and unlock the sky survey. Try a bad reading and repeat that lab. Compare three frames, vote separately for both groups and solve each changed clue to unlock the reveal. A second miss requests help. In a regular class the teacher can choose to reveal early. For two physical screens, use **Host a class** and **Join a team** instead.
 
 For a quick challenge, open **Ask director** in a class. Choose “Quiz me on moons”. Give a wrong answer on a team screen, read the hint, then correct it. For a live classroom surprise, tell the director “Teams two and four lost their phones” in a room with six or more teams. Approve the proposed transfers and return the replacement results. See [the director guide](docs/director.md) for voice, model routing, data handling and a judging walkthrough.
 
@@ -47,6 +49,7 @@ Give each table a timer, observer, recorder, skeptic and spokesperson. Rotate ro
 | Device | What it needs | What it can do |
 | --- | --- | --- |
 | Teacher | Connected browser or Android app | Launch and resume a room, distribute QR assignments, collect reports, request repeats, approve handoffs and reveal |
+| Teacher offline | Existing loaded room | Show issued assignments and queue returned QR readings. Reconnect for final checks, repeat tickets and reveal. |
 | Team online | Browser or Android app | Join by room and team number, run a lab, vote and answer the exit question |
 | Team offline | Android app installed before losing service | Open **Offline lab**, scan an assignment, perform the simulation, show the result QR and reopen the saved result later |
 | Projector | Connected browser | View live progress and the shared reveal without editing the room |

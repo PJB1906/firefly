@@ -2,7 +2,15 @@
 
 [Hosted Claude routing, spending controls and comparison with free OpenRouter](claude.md)
 
-## Flight Director 4.0
+## Flight Director 5.0
+
+Open **Teaching plan** in the teacher room. A Serverpod decision loop re-evaluates the class after changes. It ranks interventions, records changes of focus and sends each team its own next question. A disputed reading takes priority over moving a lab. A vote incompatible with the timer calls for a timing check. A different mismatch calls for another look at the sky. A team that struggles with the changed clue gets a hint, then help from a group that has solved a comparison or the teacher. The policy reads evidence, roles, attempts and deadlines without seeing the answer key. Its journal records reasons and counts.
+
+**Parallel Universes** applies two policies to the same snapshot. The baseline counts reachable original devices and retained readings. Sharing also considers approved assignments or the proposal under review. The places shown use team sizes. They assume a working device can be passed around. A recovered lab requires an accepted measurement. Neither figure measures how many students learned.
+
+The **Living Classroom Galaxy 2.0** distinguishes a missing signal, a disputed reading, a proposal and an accepted measurement. Select a team to inspect its lab. Teacher flags simulate an outage. A missing heartbeat gives the teacher a reason to check with a team.
+
+## Allocation and approval
 
 In a six-team classroom try “Team two has lost its phone. Team six is already struggling, and we have less than a minute left.” Verify the recipient, protection and proposed timer before approving. For manual flags use **Set multiple constraints**. The parser recognizes a subset of English, Hindi and Hinglish. Keep one request per clause and name the teams. Ambiguous or unsupported combinations can require clarification. The free model switch lives under Devices, model & time limit or in Ask director.
 
@@ -14,7 +22,7 @@ In a six-team classroom try “Team two has lost its phone. Team six is already 
 
 ## One-minute test
 
-Open [both screens](https://firefly-lab.serverpod.space/?demo=1), release the pendulum and return the timer. Use **Team 2 lost its phone** to see a built-in plan. Review the recipient and preserved observation. Approve the handoff and compare the three frames. Tap a planet to vote. A contradictory vote activates a question. Correct the prediction and choose a class answer on the teacher side.
+Open [both screens](https://firefly-lab.serverpod.space/?demo=1), release the pendulum and return the timer. A simulated Team 2 outage opens the review automatically. Review the recipient and preserved observation. Approve the handoff and compare the three frames. Tap a planet to vote. A contradictory vote activates a question. Correct the prediction and complete both changed cases before the guided reveal.
 
 In a hosted room, **Ask director** supports typed instructions and optional voice. An independent built-in monitor flags delayed work after a minute if an accepted report exists and the task is still needed. It cannot tell a broken device from a slow response. Confirm with the group, approve a handoff or wait another 90 seconds. Disputed trials get a repeat proposal. Actions are checked against the current room revision.
 

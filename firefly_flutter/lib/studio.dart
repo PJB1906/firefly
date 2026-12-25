@@ -21,10 +21,10 @@ class JudgeEntry extends StatelessWidget {
         stack([
           tag('01    /    One screen'),
           small,
-          title('Play both sides', size: 25),
+          title('Rescue two teams', size: 25),
           small,
           copy(
-            'Keep the first reading, recover the missing experiment, then help both teams solve a new case.',
+            'Play both sides of a live room. A simulated phone failure will test your rescue plan.',
           ),
           small,
           action(
@@ -100,9 +100,9 @@ Widget progressGuide(int stage, VoidCallback reset) => box(
       const [
         'Join · two connected roles',
         'Experiment · release the pendulum and send the reading',
-        'Disrupt · report the lost phone, then review the proposal',
+        'Disruption · Team 2 lost its phone. Review the automatic plan.',
         'Recover · complete the remaining sky survey',
-        'Discover · vote and compare both clues',
+        'Discover · both teams vote, change a clue and unlock the reveal',
       ][stage],
       color: paper,
     ),
