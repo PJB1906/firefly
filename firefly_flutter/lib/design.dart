@@ -1,14 +1,14 @@
 part of 'main.dart';
 
-const ink = Color(0xff070e20),
-    panel = Color(0xff131f37),
-    paper = Color(0xfff8f9ff),
-    muted = Color(0xffb6c5e0),
-    gold = Color(0xffffd16d),
-    ice = Color(0xff84dcff),
-    lilac = Color(0xffc1acff),
-    mint = Color(0xff7eeacb),
-    line = Color(0x30b5c7f6);
+const ink = Color(0xff04171d),
+    panel = Color(0xff0a272c),
+    paper = Color(0xfffff1d5),
+    muted = Color(0xffb4c9c4),
+    gold = Color(0xffffb459),
+    ice = Color(0xff91daca),
+    lilac = Color(0xffd2bcff),
+    mint = Color(0xff7cd9bb),
+    line = Color(0x40b4dbca);
 const gap = SizedBox(height: 16),
     small = SizedBox(height: 8),
     space = SizedBox(width: 12);
@@ -25,16 +25,23 @@ TextStyle face(
   fontSize: size,
   color: color,
   height: height ?? (display ? 1.08 : 1.38),
-  letterSpacing: tracking ?? (display ? size * .005 : 0),
+  letterSpacing: tracking ?? (display ? -size * .012 : 0),
   fontVariations: [ui.FontVariation('wght', weight.toDouble())],
 );
-Widget title(String text, {double size = 35, Color color = paper}) =>
-    Text(text, style: face(size, display: true, weight: 720, color: color));
-Widget copy(String text, {Color color = muted, double size = 15}) =>
-    Text(text, style: face(size, color: color));
-Widget tag(String text, {Color color = ice}) => Text(
-  text.toUpperCase(),
-  style: face(11.5, color: color, weight: 760, tracking: 1.7),
+Widget title(String text, {double size = 35, Color color = paper}) => Builder(
+  builder: (c) => Text(
+    text,
+    style: face(size, display: true, weight: 790, color: printTone(c, color)),
+  ),
+);
+Widget copy(String text, {Color color = muted, double size = 15}) => Builder(
+  builder: (c) => Text(text, style: face(size, color: printTone(c, color))),
+);
+Widget tag(String text, {Color color = gold}) => Builder(
+  builder: (c) => Text(
+    text.toUpperCase(),
+    style: face(11.5, color: printTone(c, color), weight: 760, tracking: 1.55),
+  ),
 );
 Widget box(
   Widget child, {
@@ -45,7 +52,7 @@ Widget box(
   padding: EdgeInsets.all(pad),
   decoration: BoxDecoration(
     color: color ?? panel.withValues(alpha: .9),
-    borderRadius: BorderRadius.circular(15),
+    borderRadius: BorderRadius.circular(6),
     border: Border.all(color: border),
   ),
   child: child,
@@ -63,36 +70,53 @@ Widget action(
   VoidCallback? run, {
   IconData? icon,
   bool secondary = false,
-  Color tint = gold,
+  Color tint = flare,
   bool wide = false,
 }) {
-  final button = FilledButton.icon(
-    onPressed: run,
-    icon: icon == null ? null : Icon(icon, size: 17),
-    label: Text(
-      label,
-      textAlign: TextAlign.center,
-      style: face(
-        13.5,
-        weight: 680,
-        color: run == null
-            ? muted
-            : secondary
-            ? paper
-            : ink,
-      ),
-    ),
-    style: FilledButton.styleFrom(
-      backgroundColor: secondary ? const Color(0xb5233351) : tint,
-      foregroundColor: secondary ? paper : ink,
-      disabledBackgroundColor: panel,
-      side: secondary ? const BorderSide(color: line) : null,
-      minimumSize: Size(wide ? double.infinity : 0, 36),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-    ),
+  return Builder(
+    builder: (c) {
+      final printed = onStock(c);
+      final button = FilledButton.icon(
+        onPressed: run,
+        icon: icon == null ? null : Icon(icon, size: 17),
+        label: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: face(
+            13.5,
+            weight: 680,
+            color: run == null
+                ? muted
+                : printed
+                ? (secondary ? ink : paper)
+                : secondary
+                ? paper
+                : ink,
+          ),
+        ),
+        style: FilledButton.styleFrom(
+          backgroundColor: printed
+              ? (secondary ? const Color(0x11041b20) : ink)
+              : secondary
+              ? const Color(0x6610343b)
+              : tint,
+          foregroundColor: printed
+              ? (secondary ? ink : paper)
+              : secondary
+              ? paper
+              : ink,
+          disabledBackgroundColor: panel,
+          side: secondary
+              ? BorderSide(color: printed ? const Color(0x55041b20) : line)
+              : null,
+          minimumSize: Size(wide ? double.infinity : 0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        ),
+      );
+      return MotionTarget(enabled: run != null, child: button);
+    },
   );
-  return MotionTarget(enabled: run != null, child: button);
 }
 
 Widget actions(List<Widget> children) => Wrap(
@@ -105,7 +129,8 @@ Widget actions(List<Widget> children) => Wrap(
 class Header extends StatelessWidget {
   final Flight app;
   final bool home;
-  const Header(this.app, {super.key, this.home = false});
+  final Widget? navigation;
+  const Header(this.app, {super.key, this.home = false, this.navigation});
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
@@ -126,6 +151,10 @@ class Header extends StatelessWidget {
           title('Firefly', size: 27),
         ],
         const Spacer(),
+        if (navigation != null) ...[
+          Flexible(flex: 4, child: navigation!),
+          const Spacer(),
+        ],
         if (app.saved && home && w >= 610)
           TextButton.icon(
             onPressed: app.resume,
@@ -245,7 +274,14 @@ class Scene extends StatelessWidget {
   final Flight app;
   final Widget child;
   final double limit;
-  const Scene(this.app, this.child, {super.key, this.limit = 1120});
+  final Widget? navigation;
+  const Scene(
+    this.app,
+    this.child, {
+    super.key,
+    this.navigation,
+    this.limit = 1120,
+  });
   @override
   Widget build(BuildContext context) {
     final narrow = MediaQuery.sizeOf(context).width < 680;
@@ -253,19 +289,7 @@ class Scene extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (!app.bright) ...[
-          RepaintBoundary(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/flight.webp',
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(.56, 0),
-                ),
-                const ColoredBox(color: Color(0xe1071026)),
-              ],
-            ),
-          ),
+          const ExpeditionSky(),
           if (!narrow && app.page != 'board' && app.page != 'showcase')
             const Motes(),
         ],
@@ -277,8 +301,9 @@ class Scene extends StatelessWidget {
                   horizontal: narrow ? 10 : 34,
                   vertical: 9,
                 ),
-                child: Header(app),
+                child: Header(app, navigation: navigation),
               ),
+              const Divider(height: 1, color: line),
               if (app.page == 'board' &&
                   (app.disconnected || app.queue.isNotEmpty))
                 Material(

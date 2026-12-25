@@ -245,9 +245,16 @@ class _DirectorDeskState extends State<DirectorDesk>
         copy(p['fallback'], color: gold, size: 13),
       ],
       gap,
-      title(p['title'], size: 28),
+      FieldSheet(
+        stack([
+          expeditionTag('Flight plan'),
+          gap,
+          title(p['title'], size: 32),
+          small,
+          copy(p['diagnosis']),
+        ], align: CrossAxisAlignment.stretch),
+      ),
       small,
-      copy(p['diagnosis']),
       if (p['options'] != null) routes(p),
       tracePanel(p),
       gap,
@@ -306,14 +313,14 @@ class _DirectorDeskState extends State<DirectorDesk>
     return PopScope(
       canPop: !recording && busy == null,
       child: Dialog(
-        backgroundColor: const Color(0xff0c172f),
+        backgroundColor: ink,
         insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 22),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(8),
           side: const BorderSide(color: line),
         ),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 570),
+          constraints: const BoxConstraints(maxWidth: 660),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(23),
             child: stack([
@@ -340,7 +347,7 @@ class _DirectorDeskState extends State<DirectorDesk>
                 ],
               ),
               gap,
-              const Divider(color: line),
+              RadioTrace(active: recording || busy != null),
               gap,
               if (error != null) ...[copy(error!, color: gold), gap],
               if (busy != null) ...[

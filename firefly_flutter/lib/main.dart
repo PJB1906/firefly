@@ -29,6 +29,7 @@ part 'studio.dart';
 part 'rescue.dart';
 part 'blackout.dart';
 part 'design.dart';
+part 'expedition.dart';
 part 'lobby.dart';
 part 'lab.dart';
 part 'board.dart';
@@ -82,6 +83,8 @@ class Firefly extends ConsumerWidget {
           ),
         ),
         chipTheme: ChipThemeData(
+          selectedColor: const Color(0xff814022),
+          checkmarkColor: paper,
           side: const BorderSide(color: line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
           labelStyle: face(13),
@@ -94,6 +97,8 @@ class Firefly extends ConsumerWidget {
         useMaterial3: true,
         colorScheme: const ColorScheme.dark(
           primary: gold,
+          onSurface: paper,
+          onSurfaceVariant: muted,
           secondary: ice,
           surface: panel,
           onPrimary: ink,
@@ -101,7 +106,7 @@ class Firefly extends ConsumerWidget {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: ink.withValues(alpha: .62),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
         ),
         iconButtonTheme: const IconButtonThemeData(
           style: ButtonStyle(

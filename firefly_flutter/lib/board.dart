@@ -174,7 +174,7 @@ class _BoardState extends State<Board> {
         ),
         pad: 12,
         border: priority ? gold : line,
-        color: const Color(0xff101d35),
+        color: const Color(0xff0a292d),
       ),
     );
   }
@@ -346,9 +346,23 @@ class _BoardState extends State<Board> {
     final feedback = e.ready
         ? 'Evidence complete'
         : '${e.possible.length} possible worlds';
+    final wideNav =
+        host &&
+        !app.solo &&
+        MediaQuery.sizeOf(context).width >= 980 &&
+        MediaQuery.textScalerOf(context).scale(14) < 18;
+    final navigation = actions([
+      jump(app.tr('Classroom', 'कक्षा'), _network),
+      jump(app.tr('Director', 'निर्देशक'), _plan),
+      jump(app.tr('Insights', 'विश्लेषण'), _insights),
+    ]);
     return Scene(
       app,
       stack([
+        expeditionTag(
+          room['water'] != null ? 'The Last Drop' : 'Mystery Planet',
+        ),
+        small,
         actions([
           title(
             app.solo
@@ -358,7 +372,7 @@ class _BoardState extends State<Board> {
                 : spectator
                 ? 'Class observatory'
                 : 'Team ${app.role}',
-            size: 28,
+            size: MediaQuery.sizeOf(context).width < 620 ? 34 : 46,
           ),
           if (host)
             action(
@@ -447,11 +461,7 @@ class _BoardState extends State<Board> {
             ),
           ],
           if (host) ...[
-            actions([
-              jump(app.tr('Classroom', 'कक्षा'), _network),
-              jump(app.tr('Director', 'निर्देशक'), _plan),
-              jump(app.tr('Insights', 'विश्लेषण'), _insights),
-            ]),
+            if (!wideNav) navigation,
             KeyedSubtree(
               key: _network,
               child: Pilot(app, key: ValueKey(app.code)),
@@ -643,6 +653,8 @@ class _BoardState extends State<Board> {
                 ], align: CrossAxisAlignment.stretch),
         ),
       ], align: CrossAxisAlignment.stretch),
+      navigation: wideNav ? navigation : null,
+      limit: 1270,
     );
   }
 }

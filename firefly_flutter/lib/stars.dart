@@ -328,7 +328,7 @@ class Intervention extends StatelessWidget {
         ]),
       ]),
       border: gold.withValues(alpha: .58),
-      color: const Color(0xff1c263b),
+      color: const Color(0xff112f33),
     );
   }
 }

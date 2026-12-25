@@ -39,16 +39,19 @@ class _LandfallState extends State<Landfall>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/flight.webp',
-            fit: BoxFit.cover,
-            alignment: Alignment.centerLeft,
-          ),
-          const ColoredBox(color: Color(0xdb03081c)),
+          const ExpeditionSky(),
           CustomPaint(painter: _Arrival(clock, tint)),
           AnimatedBuilder(
             animation: clock,
-            child: Globe(widget.world, size, turn: true),
+            child: widget.world == World.earth
+                ? Image.asset(
+                    'assets/homecoming.webp',
+                    fit: BoxFit.cover,
+                    width: window.width * 1.12,
+                    height: window.height * 1.1,
+                    alignment: const Alignment(.98, -.3),
+                  )
+                : Globe(widget.world, size, turn: true),
             builder: (_, globe) {
               final t = clock.value;
               final v = const Interval(
@@ -72,6 +75,23 @@ class _LandfallState extends State<Landfall>
                         child: Opacity(opacity: v, child: globe),
                       ),
                     ),
+                    if (widget.world == World.earth)
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.transparent,
+                                ink,
+                              ],
+                              stops: [0, .49, 1],
+                            ),
+                          ),
+                        ),
+                      ),
                     if (widget.round != null)
                       IgnorePointer(
                         child: CustomPaint(

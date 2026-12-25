@@ -1,8 +1,10 @@
-# Firefly 4.0 · No Team Left Behind
+# Firefly 4.1 · Expedition Edition
 
 **If one phone dies, its group should still have a voice.** Firefly is a shared science lab for classrooms where learners outnumber connected devices. Designed for LightHouse × Serverpod, Track 01 · Here, Together.
 
-[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 178-second film**](https://pjb1906.github.io/firefly/) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v4.0.0/Firefly-Android.apk)
+[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 178-second film**](https://pjb1906.github.io/firefly/) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v4.1.0/Firefly-Android.apk)
+
+**Expedition Edition** brings the illustrated landing page into the classroom. Follow the moving routes in Mission Control, review the Director’s proposed handoff on a paper ticket, then pass a phone between the pendulum and orbit labs.
 
 [![Firefly, a lander and a mystery planet](docs/mission.png)](https://firefly-lab.serverpod.space/?demo=judge)
 

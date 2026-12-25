@@ -185,10 +185,10 @@ class _Galaxy extends State<Galaxy> with SingleTickerProviderStateMixin {
 }
 
 Offset orbitPoint(Size s, int id, int count) {
-  final z = math.pi * 2 * (id - 1) / count - .5 * math.pi;
+  final z = math.pi * 2 * (id - 1) / count - .5 * math.pi - .32;
   return s.center(Offset.zero) +
       Offset(
-        math.min(s.width * .39, s.height * .91) * math.cos(z),
+        math.min(s.width * .406, s.height * 1.12) * math.cos(z),
         s.height * .384 * math.sin(z),
       );
 }
@@ -212,10 +212,10 @@ class SkyMap extends CustomPainter {
   void paint(Canvas c, Size s) {
     final mid = s.center(Offset.zero),
         n = tasks.length,
-        rx = math.min(s.width * .39, s.height * .91),
+        rx = math.min(s.width * .406, s.height * 1.12),
         ry = s.height * .384;
     Offset at(int id) {
-      final z = math.pi * 2 * (id - 1) / n - .5 * math.pi;
+      final z = math.pi * 2 * (id - 1) / n - .5 * math.pi - .32;
       return mid + Offset(rx * math.cos(z), ry * math.sin(z));
     }
 
@@ -258,7 +258,7 @@ class SkyMap extends CustomPainter {
         paper.withValues(alpha: .2),
       );
     }
-    for (final f in [.62, 1.0]) {
+    for (final f in [.55, .77, 1.0, 1.11]) {
       c.drawOval(
         Rect.fromCenter(center: mid, width: 2 * rx * f, height: 2 * ry * f),
         Paint()
@@ -270,30 +270,45 @@ class SkyMap extends CustomPainter {
     final evidence = Evidence(tasks);
     final timing = evidence.seconds != null;
     final sky = evidence.moon != null;
-    glow(mid, evidence.ready ? mint : ice, 36 + 26 * count / n);
+    final radius = math.min(52.0, s.shortestSide * .16);
+    glow(mid, evidence.ready ? mint : flare, radius * 1.6);
+    drawWorld(c, mid, radius);
+    c.save();
+    c.translate(mid.dx, mid.dy);
+    c.rotate(-.39);
+    c.drawArc(
+      Rect.fromCenter(
+        center: Offset.zero,
+        width: radius * 3.6,
+        height: radius * .89,
+      ),
+      -.24,
+      3.36,
+      false,
+      Paint()
+        ..color = gold
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    c.restore();
     if (timing) {
       for (int i = 0; i < 5; i++) {
         final theta = i * math.pi * 2 / 5 + phase * 2 * math.pi;
-        dot(mid + Offset(math.cos(theta), math.sin(theta)) * 36, 2.5, gold);
+        dot(
+          mid + Offset(math.cos(theta), math.sin(theta)) * (radius + 9),
+          2.5,
+          gold,
+        );
       }
     }
     if (sky && evidence.moon == true) {
       final angle = phase * math.pi * 2;
-      final moon = mid + Offset(math.cos(angle), math.sin(angle)) * 45;
+      final moon =
+          mid + Offset(math.cos(angle), math.sin(angle)) * (radius + 16);
       glow(moon, gold, 13);
       dot(moon, 4, paper);
     }
-    final rect = Rect.fromCircle(center: mid, radius: 25);
-    c.drawCircle(
-      mid,
-      25,
-      Paint()
-        ..shader = RadialGradient(
-          center: Alignment(-.42, -.45),
-          radius: .8,
-          colors: [count == n ? mint : gold, ice, ink],
-        ).createShader(rect),
-    );
+    final rect = Rect.fromCircle(center: mid, radius: radius);
     if (timing) label(mid, '${evidence.seconds}s', ink);
     c.drawArc(
       rect.inflate(5),
@@ -366,7 +381,15 @@ class SkyMap extends CustomPainter {
         );
       }
       glow(o, color, 23 + 4 * math.sin(phase * 6.28 + i));
-      dot(o, 14, ink);
+      dot(o, 16, down ? const Color(0xff3d251e) : ink);
+      c.drawCircle(
+        o,
+        16,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.25,
+      );
       label(
         o,
         '$i${verified
@@ -665,25 +688,22 @@ class _Pilot extends State<Pilot> {
         .firstOrNull;
     final judge = r['goal'] == 'Judge Blackout';
     final moves = (p?['moves'] as List? ?? []).cast<Json>();
-    final card = box(
-      stack([
-        if (judge)
-          Challenge(a)
-        else ...[
-          tag('Team network'),
-          copy('Failed phones in coral, protected teams in violet.', size: 13),
-        ],
-        small,
-        Galaxy(
-          a,
-          plan: p,
-          toggle: (id) => control(flag: id, active: true),
-        ),
-        if (r['support'] != 0)
-          copy('Protected · Team ${r["support"]}', color: lilac, size: 13),
-      ]),
-      pad: 14,
-    );
+    final card = stack([
+      if (judge)
+        Challenge(a)
+      else ...[
+        tag('Team network'),
+        copy('Failed phones in coral, protected teams in violet.', size: 13),
+      ],
+      small,
+      Galaxy(
+        a,
+        plan: p,
+        toggle: (id) => control(flag: id, active: true),
+      ),
+      if (r['support'] != 0)
+        copy('Protected · Team ${r["support"]}', color: lilac, size: 13),
+    ]);
     final advice = box(
       stack([
         Row(
@@ -711,6 +731,7 @@ class _Pilot extends State<Pilot> {
           small,
         ],
         if (judge || enabled) FlightPath(r),
+        small,
         if (!enabled)
           copy(
             'Turn on Autopilot to watch for signal loss and compare transfer routes.',
@@ -733,94 +754,143 @@ class _Pilot extends State<Pilot> {
               },
               child: Text('$error Retry'),
             ),
-          if (!working && error == null && p == null) ...[
-            title(
-              open.isEmpty
-                  ? 'All readings verified'
-                  : away.isNotEmpty
-                  ? 'Watching replacement labs'
-                  : 'Waiting for a signal',
-              size: 23,
+          if (!working && error == null && p == null)
+            FieldSheet(
+              stack([
+                title(
+                  open.isEmpty
+                      ? 'All readings verified'
+                      : away.isNotEmpty
+                      ? 'Watching replacement labs'
+                      : 'Waiting for a signal',
+                  size: 23,
+                ),
+                small,
+                copy(
+                  open.isEmpty
+                      ? r['objective'] ?? 'Review team predictions'
+                      : away.isNotEmpty
+                      ? '${r["impact"]?["recovered"] ?? 0} recovered. Send the reassigned readings to verify the transfer.'
+                      : judge
+                      ? 'Choose two phones on the map panel or set a constraint below.'
+                      : 'The Director proposes a plan when a device stops responding.',
+                ),
+                if (log.isNotEmpty) copy(log.first, color: mint, size: 13),
+              ], align: CrossAxisAlignment.stretch),
             ),
-            small,
-            copy(
-              open.isEmpty
-                  ? r['objective'] ?? 'Review team predictions'
-                  : away.isNotEmpty
-                  ? '${r["impact"]?["recovered"] ?? 0} recovered. Send the reassigned readings to verify the transfer.'
-                  : judge
-                  ? 'Choose two phones on the map panel or set a constraint below.'
-                  : 'The Director proposes a plan when a device stops responding.',
-            ),
-            if (log.isNotEmpty) copy(log.first, color: mint, size: 13),
-          ],
           if (p != null) ...[
-            title(p['title'], size: 23),
-            small,
-            copy(p['engine'] ?? 'Built-in planner', size: 13, color: mint),
-            if (p['fallback'] != null)
-              copy(p['fallback'], color: gold, size: 13),
-            for (final m in moves)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: copy(
-                  'Lab ${m["id"]}   →   Team ${m["owner"]}   ·   ${joined.contains(m["owner"].toString()) ? "joined" : "QR needed"}',
-                  color: paper,
-                  size: 16,
-                ),
-              ),
-            if (moves.isEmpty)
-              for (final step in p['steps']) copy(step),
-            if (p['rationale'] != null) copy(p['rationale'], size: 13),
-            if (moves.isNotEmpty)
-              actions([
-                TextButton(
-                  onPressed: () => control(protect: moves.first['owner']),
-                  child: Text('Protect Team ${moves.first["owner"]} · replan'),
-                ),
-                TextButton(
-                  onPressed: () => control(failed: {}, protect: 0),
-                  child: const Text('Clear phone flags'),
-                ),
-              ]),
-            if (p['button'] != null)
-              action(
-                p['button'],
-                a.busy
-                    ? null
-                    : () async {
-                        if ((p['moves'] as List? ?? []).any(
-                          (m) => !joined.contains(m['owner'].toString()),
-                        )) {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                              title: const Text('Confirm offline access'),
-                              content: const Text(
-                                'Can every unjoined recipient use the offline lab and scan a new assignment?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, false),
-                                  child: const Text('Wait'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Navigator.pop(c, true),
-                                  child: const Text('Confirm QR access'),
-                                ),
-                              ],
+            MissionEntrance(
+              key: ValueKey('plan-${p["rev"]}'),
+              child: FieldSheet(
+                stack([
+                  expeditionTag(
+                    moves.isEmpty ? 'Flight plan' : 'Recovery plan',
+                  ),
+                  small,
+                  title(p['title'], size: 29),
+                  small,
+                  copy(
+                    p['engine'] ?? 'Built-in planner',
+                    size: 13,
+                    color: mint,
+                  ),
+                  if (p['fallback'] != null)
+                    copy(p['fallback'], color: gold, size: 13),
+                  for (final m in moves) ...[
+                    const Divider(color: Color(0x44183a3c), height: 24),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 15,
+                          backgroundColor: const Color(0x22cb5524),
+                          child: Text(
+                            '${m["id"]}',
+                            style: face(14, color: rust, weight: 800),
+                          ),
+                        ),
+                        space,
+                        Expanded(
+                          child: copy('Lab ${m["id"]}', color: paper, size: 16),
+                        ),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 19,
+                          color: rust,
+                        ),
+                        space,
+                        Flexible(
+                          child: stack([
+                            copy('Team ${m["owner"]}', color: paper, size: 16),
+                            copy(
+                              joined.contains(m["owner"].toString())
+                                  ? 'joined'
+                                  : 'QR needed',
+                              size: 13,
                             ),
-                          );
-                          if (ok != true || !mounted) return;
-                        }
-                        if (p != plan || p['rev'] != r['rev']) return;
-                        await a.send(
-                          'approve',
-                          "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
-                        );
-                      },
+                          ]),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (moves.isNotEmpty)
+                    const Divider(color: Color(0x44183a3c), height: 24),
+                  if (moves.isEmpty)
+                    for (final step in p['steps']) copy(step),
+                  if (p['rationale'] != null) copy(p['rationale'], size: 13),
+                  if (moves.isNotEmpty)
+                    actions([
+                      TextButton(
+                        onPressed: () => control(protect: moves.first['owner']),
+                        child: Text(
+                          'Protect Team ${moves.first["owner"]} · replan',
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => control(failed: {}, protect: 0),
+                        child: const Text('Clear phone flags'),
+                      ),
+                    ]),
+                  if (p['button'] != null)
+                    action(
+                      p['button'],
+                      a.busy
+                          ? null
+                          : () async {
+                              if ((p['moves'] as List? ?? []).any(
+                                (m) => !joined.contains(m['owner'].toString()),
+                              )) {
+                                final ok = await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: const Text('Confirm offline access'),
+                                    content: const Text(
+                                      'Can every unjoined recipient use the offline lab and scan a new assignment?',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(c, false),
+                                        child: const Text('Wait'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => Navigator.pop(c, true),
+                                        child: const Text('Confirm QR access'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (ok != true || !mounted) return;
+                              }
+                              if (p != plan || p['rev'] != r['rev']) return;
+                              await a.send(
+                                'approve',
+                                "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
+                              );
+                            },
+                    ),
+                ], align: CrossAxisAlignment.stretch),
               ),
-
+            ),
             if (p['options'] != null)
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
@@ -856,9 +926,9 @@ class _Pilot extends State<Pilot> {
               ? Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: card),
+                    Expanded(flex: 6, child: card),
                     space,
-                    Expanded(child: advice),
+                    Expanded(flex: 5, child: advice),
                   ],
                 )
               : stack([card, small, advice], align: CrossAxisAlignment.stretch),
@@ -992,10 +1062,12 @@ class WaterLab extends StatelessWidget {
     return Scene(
       app,
       stack([
-        tag(
+        expeditionTag(
           '02   /   ${tr("Village survey", "गाँव सर्वेक्षण")}   ·   ${app.code}',
         ),
         title(tr('The Last Drop', 'आखिरी बूँद')),
+        small,
+        SampleRack(s, conflict ? odd : null),
         small,
         Watershed(s, sites, instruments),
         small,

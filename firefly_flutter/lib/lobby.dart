@@ -14,14 +14,7 @@ class Lobby extends StatelessWidget {
           : math.min(w * .079, math.min(126.0, h * .14));
       final tr = app.tr;
       final intro = stack([
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 30, height: 2, color: gold),
-            space,
-            tag(tr('Science expedition', 'विज्ञान अभियान'), color: gold),
-          ],
-        ),
+        expeditionTag(tr('Mission 01', 'अभियान 01')),
         const SizedBox(height: 17),
         Text.rich(
           TextSpan(
@@ -29,17 +22,17 @@ class Lobby extends StatelessWidget {
             children: [
               TextSpan(text: tr('\nPlanet', ' ग्रह')),
               const TextSpan(
-                text: '.',
-                style: TextStyle(color: gold),
+                text: '✦',
+                style: TextStyle(color: flare, fontSize: 32),
               ),
             ],
           ),
           style: face(
             fs,
             display: true,
-            weight: 720,
+            weight: 800,
             height: app.hindi ? 1.14 : .96,
-            tracking: -fs * .004,
+            tracking: -fs * .011,
           ),
         ),
         const SizedBox(height: 20),
@@ -49,11 +42,11 @@ class Lobby extends StatelessWidget {
           ),
           child: copy(
             tr(
-              'One class. Two instruments. Measure gravity, search for moons and light up the sky together.',
+              'Our lander lost its coordinates. Can your class identify the planet using gravity and the night sky?',
               'आपका यान कहाँ उतरा? गुरुत्व मापें और उपग्रह खोजकर ग्रह की पहचान करें।',
             ),
             size: phone ? 16 : 18,
-            color: const Color(0xffd4e0f6),
+            color: const Color(0xffdee5db),
           ),
         ),
         const SizedBox(height: 26),
@@ -228,7 +221,7 @@ class Lobby extends StatelessWidget {
                     ],
                   ),
             pad: 5,
-            color: const Color(0xad101932),
+            color: const Color(0xcb061b21),
           ),
         ),
       );
@@ -242,16 +235,16 @@ class Lobby extends StatelessWidget {
               right: 0,
               height: math.min(h * .57, 460),
               child: Image.asset(
-                'assets/flight.webp',
+                'assets/expedition.webp',
                 fit: BoxFit.cover,
-                alignment: const Alignment(.81, 0),
+                alignment: const Alignment(.99, 0),
               ),
             )
           else
             Image.asset(
-              'assets/flight.webp',
+              'assets/expedition.webp',
               fit: BoxFit.cover,
-              alignment: const Alignment(.48, .28),
+              alignment: const Alignment(.70, .22),
             ),
           DecoratedBox(
             decoration: BoxDecoration(
@@ -260,7 +253,7 @@ class Lobby extends StatelessWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        const Color(0x99061020),
+                        const Color(0x7004161c),
                         Colors.transparent,
                         ink,
                         ink,
@@ -269,8 +262,8 @@ class Lobby extends StatelessWidget {
                     )
                   : const LinearGradient(
                       colors: [
-                        Color(0x86051023),
-                        Color(0x38061024),
+                        Color(0x8403151b),
+                        Color(0x2003151b),
                         Colors.transparent,
                       ],
                       stops: [0, .4, .7],
@@ -298,11 +291,16 @@ class Lobby extends StatelessWidget {
                         Header(app, home: true),
                         Padding(
                           padding: EdgeInsets.only(
-                            top: phone ? math.min(223, h * .26) : 34,
+                            top: phone ? math.min(255, h * .31) : 34,
                             bottom: phone ? 28 : 44,
                           ),
                           child: TweenAnimationBuilder<double>(
-                            duration: const Duration(milliseconds: 800),
+                            duration: Duration(
+                              milliseconds:
+                                  MediaQuery.disableAnimationsOf(context)
+                                  ? 0
+                                  : 740,
+                            ),
                             curve: Curves.easeOutCubic,
                             tween: Tween(begin: 0, end: 1),
                             builder: (_, v, child) => Transform.translate(
@@ -535,9 +533,9 @@ class _JoinState extends State<Join> {
   @override
   Widget build(BuildContext context) => Scene(
     widget.app,
-    box(
+    FieldSheet(
       stack([
-        tag('Classroom'),
+        expeditionTag('Classroom'),
         gap,
         title('Join a team'),
         small,
@@ -570,7 +568,6 @@ class _JoinState extends State<Join> {
           label: const Text('Scan an offline assignment'),
         ),
       ]),
-      pad: 26,
     ),
     limit: 480,
   );

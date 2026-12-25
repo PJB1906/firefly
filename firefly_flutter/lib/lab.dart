@@ -69,7 +69,7 @@ class _LabState extends State<Lab>
   @override
   Widget build(BuildContext context) {
     final tr = app.tr;
-    final color = gravity ? ice : lilac;
+    final color = gravity ? gold : ice;
     return Scene(
       app,
       Split(
@@ -87,20 +87,9 @@ class _LabState extends State<Lab>
             gravity
                 ? tr('Gravity lab', 'गुरुत्व प्रयोग')
                 : tr('Orbit lab', 'कक्षा प्रयोग'),
-            size: 38,
+            size: 43,
           ),
           small,
-          copy(
-            gravity
-                ? tr(
-                    'Time five full swings of a 25 cm pendulum. The clock rounds to whole seconds.',
-                    '25 सेमी के लोलक के पाँच दोलनों का समय देखें। घड़ी पूरे सेकंड दिखाती है।',
-                  )
-                : tr(
-                    'Compare three frames. Look for a point of light that moves against the fixed stars.',
-                    'तीनों चित्रों में देखें कि क्या कोई बिंदु तारों के बीच चल रहा है।',
-                  ),
-          ),
           gap,
           box(
             stack([
@@ -172,6 +161,70 @@ class _LabState extends State<Lab>
                   size: 12,
                 ),
                 gap,
+              ] else ...[
+                SizedBox(
+                  height: 220,
+                  width: double.infinity,
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: frame.toDouble()),
+                    duration: Duration(
+                      milliseconds: MediaQuery.disableAnimationsOf(context)
+                          ? 0
+                          : 530,
+                    ),
+                    builder: (_, v, child) =>
+                        CustomPaint(painter: _Scope(v, signal == 1, job['id'])),
+                  ),
+                ),
+                Center(
+                  child: copy(
+                    '${signal == 1 ? [28, 50, 72][frame] : 28}% horizontal · 42% vertical',
+                    size: 13,
+                  ),
+                ),
+                gap,
+              ],
+            ], align: CrossAxisAlignment.stretch),
+            color: const Color(0x85061b22),
+          ),
+        ]),
+        stack([
+          FieldSheet(
+            stack([
+              expeditionTag(
+                gravity ? tr('Operator', 'संचालक') : tr('Observer', 'प्रेक्षक'),
+              ),
+              gap,
+              title(
+                gravity
+                    ? tr('Time five swings', 'पाँच दोलन मापें')
+                    : tr('What moved?', 'क्या बदला?'),
+                size: 30,
+              ),
+              small,
+              copy(
+                gravity
+                    ? tr(
+                        'Time five full swings of a 25 cm pendulum. The clock rounds to whole seconds.',
+                        '25 सेमी के लोलक के पाँच दोलनों का समय देखें। घड़ी पूरे सेकंड दिखाती है।',
+                      )
+                    : tr(
+                        'Compare three frames. Look for a point of light that moves against the fixed stars.',
+                        'तीनों चित्रों में देखें कि क्या कोई बिंदु तारों के बीच चल रहा है।',
+                      ),
+              ),
+
+              gap,
+              if (gravity) ...[
+                AnimatedBuilder(
+                  animation: clock,
+                  builder: (_, _) => LinearProgressIndicator(
+                    value: clock.value,
+                    color: ink,
+                    backgroundColor: const Color(0x33243632),
+                  ),
+                ),
+                gap,
                 if (!complete)
                   action(
                     !started
@@ -187,23 +240,6 @@ class _LabState extends State<Lab>
                     wide: true,
                   ),
               ] else ...[
-                SizedBox(
-                  height: 220,
-                  width: double.infinity,
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(end: frame.toDouble()),
-                    duration: const Duration(milliseconds: 530),
-                    builder: (_, v, child) =>
-                        CustomPaint(painter: _Scope(v, signal == 1, job['id'])),
-                  ),
-                ),
-                Center(
-                  child: copy(
-                    '${signal == 1 ? [28, 50, 72][frame] : 28}% horizontal · 42% vertical',
-                    size: 13,
-                  ),
-                ),
-                gap,
                 actions([
                   IconButton(
                     tooltip: 'Previous exposure',
@@ -253,10 +289,8 @@ class _LabState extends State<Lab>
                 ),
               ],
             ], align: CrossAxisAlignment.stretch),
-            color: const Color(0xf409142b),
           ),
-        ]),
-        stack([
+          gap,
           box(
             stack([
               tag(tr('Field guide', 'ग्रह सूची'), color: gold),
@@ -370,7 +404,7 @@ class _Pendulum extends CustomPainter {
       pivot,
       point,
       Paint()
-        ..color = ice
+        ..color = gold
         ..strokeWidth = 2,
     );
     c.drawCircle(pivot, 6, Paint()..color = paper);
@@ -379,21 +413,11 @@ class _Pendulum extends CustomPainter {
       42,
       Paint()
         ..shader = ui.Gradient.radial(point, 42, [
-          ice.withValues(alpha: .65),
+          flare.withValues(alpha: .32),
           Colors.transparent,
         ]),
     );
-    c.drawCircle(
-      point,
-      17,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          point - const Offset(5, 7),
-          26,
-          [Colors.white, ice, const Color(0xff1460aa)],
-          [0, .37, 1],
-        ),
-    );
+    drawWorld(c, point, 19);
   }
 
   @override
@@ -418,7 +442,7 @@ class _Scope extends CustomPainter {
       radius,
       Paint()
         ..shader = ui.Gradient.radial(center, radius, [
-          const Color(0xff263365),
+          const Color(0xff10353c),
           ink,
         ]),
     );

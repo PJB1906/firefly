@@ -7,7 +7,7 @@ class JudgeEntry extends StatelessWidget {
   Widget build(BuildContext context) => Scene(
     a,
     stack([
-      tag('FIREFLY    /    JUDGE MODE', color: mint),
+      expeditionTag('Firefly  /  Judge Mode'),
       gap,
       title('Can you rescue a science class?', size: 36),
       gap,
@@ -17,75 +17,79 @@ class JudgeEntry extends StatelessWidget {
         color: paper,
       ),
       gap,
-      box(
-        stack([
-          tag('01    /    One screen'),
-          small,
-          title('Rescue two teams', size: 25),
-          small,
-          copy(
-            'Play both sides of a live room. A simulated phone failure will test your rescue plan.',
-          ),
-          small,
-          action(
-            'Start guided challenge',
-            () => a.go('showcase'),
-            icon: Icons.play_arrow_rounded,
-          ),
-          const Divider(color: line, height: 25),
-          tag('Free play    /    Six teams'),
-          small,
-          title('Break my classroom', size: 23),
-          small,
-          copy(
-            'Choose the failures. Protect a busy team. See how the Director changes the plan.',
-          ),
-          small,
-          action(
-            'Launch challenge',
-            () => a.mission('challenge'),
-            secondary: true,
-            icon: Icons.bolt,
-          ),
-        ]),
-      ),
-      gap,
-      box(
-        stack([
-          tag(
-            a.tr(
-              '02   /   THE 50-STUDENT CHALLENGE',
-              '02   /   50 विद्यार्थियों की चुनौती',
+      Split(
+        FieldSheet(
+          stack([
+            tag('01    /    One screen'),
+            small,
+            title('Rescue two teams', size: 25),
+            small,
+            copy(
+              'Play both sides of a live room. A simulated phone failure will test your rescue plan.',
             ),
-          ),
-          small,
-          title(a.tr('Give the judge a phone', 'जज को एक फ़ोन दें'), size: 24),
-          copy(
-            a.tr(
-              'Invite a judge by QR. They can interrupt their own signal. Run the other teams as simulations.',
-              'QR से जुड़ें और अपना सिग्नल रोकें। बाकी टीमों का सिमुलेशन चलाएँ।',
+            small,
+            action(
+              'Start guided challenge',
+              () => a.go('showcase'),
+              icon: Icons.play_arrow_rounded,
             ),
-          ),
-          small,
-          action(
-            a.tr('Host 10 teams', '10 टीमें शुरू करें'),
-            () => a.mission('arena'),
-            icon: Icons.hub_outlined,
-          ),
-          const Divider(color: line, height: 24),
-          tag('03    /    TWO OR MORE DEVICES'),
-          small,
-          title('Try a real disconnection', size: 25),
-          small,
-          copy(
-            'Host on this screen. Join Team 1 from a second device. Enable Autopilot, take the student offline for 25 seconds, then reconnect before approving.',
-          ),
-          gap,
-          actions([
-            action('Host live', () => a.mission('live'), secondary: true),
-            action('Join a team', () => a.go('join'), secondary: true),
+            const Divider(color: line, height: 25),
+            tag('Free play    /    Six teams'),
+            small,
+            title('Break my classroom', size: 23),
+            small,
+            copy(
+              'Choose the failures. Protect a busy team. See how the Director changes the plan.',
+            ),
+            small,
+            action(
+              'Launch challenge',
+              () => a.mission('challenge'),
+              secondary: true,
+              icon: Icons.bolt,
+            ),
           ]),
-        ]),
+        ),
+        box(
+          stack([
+            tag(
+              a.tr(
+                '02   /   THE 50-STUDENT CHALLENGE',
+                '02   /   50 विद्यार्थियों की चुनौती',
+              ),
+            ),
+            small,
+            title(
+              a.tr('Give the judge a phone', 'जज को एक फ़ोन दें'),
+              size: 24,
+            ),
+            copy(
+              a.tr(
+                'Invite a judge by QR. They can interrupt their own signal. Run the other teams as simulations.',
+                'QR से जुड़ें और अपना सिग्नल रोकें। बाकी टीमों का सिमुलेशन चलाएँ।',
+              ),
+            ),
+            small,
+            action(
+              a.tr('Host 10 teams', '10 टीमें शुरू करें'),
+              () => a.mission('arena'),
+              icon: Icons.hub_outlined,
+            ),
+            const Divider(color: line, height: 24),
+            tag('03    /    TWO OR MORE DEVICES'),
+            small,
+            title('Try a real disconnection', size: 25),
+            small,
+            copy(
+              'Host on this screen. Join Team 1 from a second device. Enable Autopilot, take the student offline for 25 seconds, then reconnect before approving.',
+            ),
+            gap,
+            actions([
+              action('Host live', () => a.mission('live'), secondary: true),
+              action('Join a team', () => a.go('join'), secondary: true),
+            ]),
+          ]),
+        ),
       ),
       gap,
       actions([
@@ -98,7 +102,7 @@ class JudgeEntry extends StatelessWidget {
         child: const Text('Explore all missions'),
       ),
     ]),
-    limit: 770,
+    limit: 1140,
   );
 }
 

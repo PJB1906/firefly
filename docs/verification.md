@@ -1,5 +1,13 @@
 # Firefly verification
 
+## Version 4.1.0 · Expedition Edition
+
+Build 21 extends the landing page artwork, instrument animations and printed field sheets to the shared Flutter client. The server and planner are unchanged.
+
+- Installed the release APK on a physical Android phone and matched the installed SHA-256 digest. In solo mode the pendulum returned five seconds, the third sky frame showed no motion, and the Venus prediction reached the correct debrief.
+- Checked the teacher controls at 1440 × 890 and the student lab at 390 × 844 in Chrome. Selected failures, proposed routes and teacher approval share one view on a wide screen.
+- Local checks covered 11 Flutter tests, 47 server tests and 100 planner scenarios. The phone exercise did not include a live microphone or physical camera exchange. Prior provider benchmarks and classroom simulations below retain their original scope.
+
 ## Version 4.0.0 · Flight Director 6.0
 
 The [arena](https://firefly-lab.serverpod.space/?demo=arena) models **50 places on ten shared devices**. The cloud sweep uses three workers and a fresh ten-team room per failure pair. For each of 45 distinct pairs, the host freezes two devices, submits eight synthetic observations, obtains a built-in recovery plan, approves it and verifies all ten results with the two jobs moved off the failed devices. This exercises the room and planner, not 50 physical clients or students. A separate test uses ten concurrent Dart clients and checks that each observes the first accepted reading.
