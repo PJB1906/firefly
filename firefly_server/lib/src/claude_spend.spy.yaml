@@ -1,0 +1,8 @@
+class: ClaudeSpend
+serverOnly: true
+table: firefly_claude_spend
+fields:
+  missionId: int
+  bookedAt: DateTime
+  sonnet: bool
+

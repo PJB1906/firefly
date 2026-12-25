@@ -60,6 +60,7 @@ enum ClaudeModel {
 class Providers {
   final String? routerKey, voiceKey, anthropicKey;
   final Allowance? limit;
+  final Future<String?> Function(ClaudeModel model)? reserve;
   static final paid = Allowance(6, 2);
   // Only the offline comparison harness can reproduce the earlier two-call
   // experiment. No request field or model output enables this mode.
@@ -73,6 +74,7 @@ class Providers {
     this.benchmarkTwoCalls = false,
     this.anthropicKey,
     this.limit,
+    this.reserve,
     this.routerKey,
     this.voiceKey,
     http.Client Function()? create,
@@ -407,6 +409,18 @@ class Providers {
       } else {
         http.Client? client;
         try {
+          if (model != null && reserve != null) {
+            String? blocked;
+            try {
+              blocked = await reserve!(model);
+            } catch (_) {
+              blocked =
+                  'Claude budget check unavailable. Using the built-in planner.';
+            }
+            if (blocked != null) {
+              return _builtIn(coach, requested, blocked);
+            }
+          }
           client = create();
           return await _agent(
             client,
@@ -429,7 +443,10 @@ class Providers {
         }
       }
     }
-    final request = coach.interpret(input);
+    return _builtIn(coach, requested, reason);
+  }
+
+  Json _builtIn(Coach coach, Json request, String? reason) {
     final plan = coach.plan(
       request['intent'],
       List<int>.from(request['teams']),

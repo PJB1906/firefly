@@ -7,6 +7,15 @@ class Brief {
   final int? protect, seconds;
   final String? clarification;
   const Brief(this.failed, this.protect, this.seconds, this.clarification);
+
+  /// A routine review never escalates because of a timeout or model response.
+  /// More than one failed team, or both a protected team and a deadline,
+  /// constitute a compound recovery.
+  bool complexRecovery(String input) =>
+      clarification == null &&
+      failure.hasMatch(input.toLowerCase()) &&
+      (failed.length > 1 ||
+          (failed.length == 1 && protect != null && seconds != null));
   static final failure = RegExp(
     r'lost|offline|died|dead|broken|switched off|phone is off|not working|फोन नहीं चल|फ़ोन नहीं चल|काम नहीं कर|बन्द|बंद|ख़राब|फोन खो|डिस्कनेक्ट|phone failed|device failed|missing phone|battery|recover|reassign|disconnect|unavailable|down|खराब|ऑफ़?लाइन|बैटरी|\b(?:band|kharab|gaya|fail|off)\b',
   );

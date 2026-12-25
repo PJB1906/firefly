@@ -5,6 +5,7 @@ import 'package:firefly_core/firefly_core.dart';
 import 'package:serverpod/serverpod.dart';
 import 'generated/protocol.dart';
 import 'director/coach.dart';
+import 'director/budget.dart';
 import 'director/learning.dart';
 import 'package:firefly_core/fieldwork.dart';
 import 'director/providers.dart';
@@ -44,7 +45,7 @@ class FlightEndpoint extends Endpoint {
   }
 
   Providers _services(Session session, Mission room) {
-    // A cloud secret alone must never enable paid calls for public rooms.
+    final cloud = session.serverpod.runMode == ServerpodRunMode.production;
     final local =
         session.serverpod.runMode == ServerpodRunMode.development &&
         const {
@@ -52,15 +53,12 @@ class FlightEndpoint extends Endpoint {
           '::1',
           '::ffff:127.0.0.1',
         }.contains(session.request?.connectionInfo.remote.address.toString());
-    final enrolled =
-        (session.serverpod.getPassword('anthropicRoom') ??
-            session.serverpod.getPassword('ANTHROPICROOM')) ==
-        room.code;
     return Providers(
-      anthropicKey: local || enrolled
+      anthropicKey: cloud || local
           ? session.serverpod.getPassword('anthropicKey') ??
                 session.serverpod.getPassword('ANTHROPICKEY')
           : null,
+      reserve: (model) => ClaudeBudget.reserve(session, room.id!, model),
       routerKey: session.serverpod.getPassword('openRouterKey'),
       voiceKey: session.serverpod.getPassword('gnaniKey'),
     );
@@ -234,14 +232,18 @@ class FlightEndpoint extends Endpoint {
           return _error('Check the request and keep it short.');
         }
         final route = payload.split(':').first;
-        final model = ClaudeModel.select(route);
-        if (model != null && !services.claude) {
-          return _error('Claude is not enabled for this room.');
+        if (!const {'local', 'free', 'claude'}.contains(route)) {
+          return _error('Unknown planning provider.');
         }
         final input = payload.substring(payload.indexOf(':') + 1).trim();
         if (input.isEmpty) return _error('Describe the classroom issue.');
         final brief = Brief.parse(input, data['teams']);
         if (brief.clarification != null) return _error(brief.clarification!);
+        final model = route != 'claude'
+            ? null
+            : brief.complexRecovery(input)
+            ? ClaudeModel.sonnet
+            : ClaudeModel.haiku;
         final structured =
             Brief.failure.hasMatch(input.toLowerCase()) &&
             (brief.protect != null || brief.seconds != null);
@@ -275,6 +277,10 @@ class FlightEndpoint extends Endpoint {
         final trace = <String>[
           'Evidence · ${agent.evidence.accepted.length} verified, ${agent.pending.length} open',
           'Participation · ${agent.votes.length} votes, ${agent.clockErrors} timing and ${agent.moonErrors} sky conflicts',
+          if (model != null)
+            model == ClaudeModel.sonnet
+                ? 'Sonnet · multiple failures or competing constraints'
+                : 'Haiku · routine review',
           if (proposal['inspection'] != null)
             proposal['localInspection'] == true
                 ? 'Built-in inspection · ${proposal["inspection"]} · Claude proposed the action'

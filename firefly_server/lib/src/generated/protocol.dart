@@ -13,8 +13,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
+import 'claude_spend.dart' as _icvcjuy5;
 import 'mission.dart' as _i7jvylvf;
 import 'room_pulse.dart' as _i4278a5m;
+export 'claude_spend.dart';
 export 'mission.dart';
 export 'room_pulse.dart';
 
@@ -31,13 +33,16 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_icvcjuy5.ClaudeSpend>,
           _is.getType<_i7jvylvf.Mission>,
           _is.getType<_i4278a5m.RoomPulse>,
+          _is.getType<_icvcjuy5.ClaudeSpend?>,
           _is.getType<_i7jvylvf.Mission?>,
           _is.getType<_i4278a5m.RoomPulse?>,
         ],
         modules: const [_isp.Protocol.new],
         classNames: const [
+          'ClaudeSpend',
           'Mission',
           'RoomPulse',
         ],
@@ -49,6 +54,42 @@ class Protocol extends _is.DatabaseSerializationManager
   ];
 
   static List<_isp.TableDefinition> get _ownTableDefinitions => [
+    _isp.TableDefinition(
+      name: 'firefly_claude_spend',
+      dartName: 'ClaudeSpend',
+      schema: 'public',
+      module: 'firefly',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'missionId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'bookedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sonnet',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+        ),
+      ],
+      foreignKeys: [],
+      indexes: [],
+      managed: true,
+    ),
     _isp.TableDefinition(
       name: 'firefly_mission',
       dartName: 'Mission',
@@ -162,11 +203,17 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _icvcjuy5.ClaudeSpend) {
+      return _icvcjuy5.ClaudeSpend.fromJson(data) as T;
+    }
     if (t == _i7jvylvf.Mission) {
       return _i7jvylvf.Mission.fromJson(data) as T;
     }
     if (t == _i4278a5m.RoomPulse) {
       return _i4278a5m.RoomPulse.fromJson(data) as T;
+    }
+    if (t == _is.getType<_icvcjuy5.ClaudeSpend?>()) {
+      return (data != null ? _icvcjuy5.ClaudeSpend.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_i7jvylvf.Mission?>()) {
       return (data != null ? _i7jvylvf.Mission.fromJson(data) : null) as T;
@@ -189,6 +236,7 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _icvcjuy5.ClaudeSpend => 'ClaudeSpend',
       _i7jvylvf.Mission => 'Mission',
       _i4278a5m.RoomPulse => 'RoomPulse',
       _ => null,
@@ -205,6 +253,8 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _icvcjuy5.ClaudeSpend():
+        return 'ClaudeSpend';
       case _i7jvylvf.Mission():
         return 'Mission';
       case _i4278a5m.RoomPulse():
@@ -222,6 +272,9 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'ClaudeSpend') {
+      return deserialize<_icvcjuy5.ClaudeSpend>(data['data']);
     }
     if (dataClassName == 'Mission') {
       return deserialize<_i7jvylvf.Mission>(data['data']);
@@ -247,6 +300,8 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
     switch (t) {
+      case _icvcjuy5.ClaudeSpend:
+        return _icvcjuy5.ClaudeSpend.t;
       case _i7jvylvf.Mission:
         return _i7jvylvf.Mission.t;
     }

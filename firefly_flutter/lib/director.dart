@@ -30,6 +30,10 @@ class _DirectorDeskState extends State<DirectorDesk>
   bool get hasClaude => app.room['providers']?['claude'] == true;
   String provider = 'local';
   bool get free => provider == 'free';
+  bool get complex => Brief.parse(
+    prompt.text.trim(),
+    count,
+  ).complexRecovery(prompt.text.trim());
   bool recording = false, stopping = false;
   late String language = app.hindi ? 'hi' : 'both';
   String? heard;
@@ -188,7 +192,7 @@ class _DirectorDeskState extends State<DirectorDesk>
           _ => 'Inspecting the room with Claude',
         },
       };
-      if (name == 'consult' && (provider == 'haiku' || provider == 'sonnet')) {
+      if (name == 'consult' && provider == 'claude') {
         provider = 'local';
       }
       error = null;
@@ -290,6 +294,8 @@ class _DirectorDeskState extends State<DirectorDesk>
   Widget build(BuildContext context) {
     final examples = [
       if (!app.solo) 'Team 2 lost its phone',
+      if (!app.solo && count >= 6 && hasClaude)
+        'Teams 2 and 4 offline. Protect team 6. 45 seconds left.',
       if (app.tasks.any((t) => t['status'] == 'review')) 'Retry failed trials',
       if ((app.room['away'] as List? ?? []).isNotEmpty)
         'Restore team ${app.room['away'][0]}',
@@ -391,7 +397,7 @@ class _DirectorDeskState extends State<DirectorDesk>
                 TextField(
                   controller: prompt,
                   onChanged: (_) {
-                    if (heard != null) setState(() => error = null);
+                    setState(() => error = null);
                   },
                   maxLength: 200,
                   minLines: 2,
@@ -486,8 +492,7 @@ class _DirectorDeskState extends State<DirectorDesk>
                       for (final option in {
                         'local': 'Built-in',
                         if (hasModel) 'free': 'OpenRouter · free',
-                        'haiku': 'Haiku 4.5',
-                        'sonnet': 'Sonnet 4.6',
+                        'claude': 'Claude · auto',
                       }.entries)
                         ChoiceChip(
                           label: Text(option.value),
@@ -503,7 +508,7 @@ class _DirectorDeskState extends State<DirectorDesk>
                     'free' =>
                       'Sends this instruction and limited class statistics to OpenRouter.',
                     _ =>
-                      'One paid request per review. The next review defaults to Built-in. Only your text and limited class statistics are sent to Claude. Leave out private details.',
+                      '${complex ? "Sonnet for a complex handoff" : "Haiku for routine requests"}. One call at most. Two per room, six shared daily. Sends text and class statistics. Leave out names.',
                   }, size: 13),
                   gap,
                 ] else if (hasModel) ...[
@@ -527,8 +532,10 @@ class _DirectorDeskState extends State<DirectorDesk>
                 ],
                 action(
                   switch (provider) {
-                    'haiku' => 'Review with Haiku · 1 paid call',
-                    'sonnet' => 'Review with Sonnet · 1 paid call',
+                    'claude' =>
+                      complex
+                          ? 'Review with Sonnet · 1 paid call'
+                          : 'Review with Haiku · 1 paid call',
                     _ => 'Review plan',
                   },
                   unclear ? null : () => request('consult'),
