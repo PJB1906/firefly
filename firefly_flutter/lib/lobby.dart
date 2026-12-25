@@ -464,7 +464,13 @@ class Join extends StatefulWidget {
 
 class _JoinState extends State<Join> {
   int team = 1;
-  final entry = CommandLink(client, '', '');
+  late final CommandLink entry;
+  @override
+  void initState() {
+    super.initState();
+    entry = widget.app.takeLobby();
+  }
+
   final code = TextEditingController();
   @override
   void dispose() {

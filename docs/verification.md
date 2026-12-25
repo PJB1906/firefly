@@ -19,9 +19,15 @@ Two separate Chrome contexts run on one laptop. The student alternates between a
 | Command to teacher stream, two Dart clients | 20/20 below 1 s, median 434.5 ms, range 404–549 ms |
 | Student pointer to teacher frame, first completed run | 20/20 below 1 s, median 513.5 ms, range 460–711 ms |
 | Browser run overlapping a server rollout | 19 updates in 466–557 ms, last observation timed out after 9.5 s |
-| Fresh room after the final rollout | 20/20 below 1 s, median 519.5 ms, range 463–566 ms |
+| Fresh room after the server correction | 20/20 below 1 s, median 519.5 ms, range 463–566 ms |
 
-The final run verified the resolved activity message. It measured 539 ms and 593 ms for reports, 469 ms for the handoff and 541 ms to start the reveal. The first completed browser run measured 563 ms and 677 ms for the two reports, 592 ms for the handoff and 861 ms to start the reveal. These separate checkpoints poll for the expected accessibility state. A cold room join took 1,683 ms in that run and 566 ms in the film capture. Network startup, interrupted connections and cloud rollouts can exceed one second. Keep sessions connected and avoid deploying during a lesson.
+The run after the server correction verified the resolved activity message. It measured 539 ms and 593 ms for reports, 469 ms for the handoff and 541 ms to start the reveal. The first completed browser run measured 563 ms and 677 ms for the two reports, 592 ms for the handoff and 861 ms to start the reveal. These separate checkpoints poll for the expected accessibility state. A cold room join took 1,683 ms in that run and 566 ms in the film capture. These measurements preceded a browser startup adjustment.
+
+### Room connection
+
+The new browser bundle opens a temporary join stream as the home screen starts. No room key or assignment is needed. The client closes the unused stream after 30 seconds or when another path is chosen. A fast code entry using this bundle with the production backend reached the teacher in 480 ms, compared with 1,706 ms on the previous bundle in a separate diagnostic run. A separate test waited on the home screen until the temporary stream expired. The client opened a fresh connection and joined successfully in 1,596 ms. A single trial cannot establish a typical time. Network startup, interrupted connections and cloud rollouts can exceed one second. Keep sessions connected and avoid deploying during a lesson.
+
+Download the [individual browser observations](vote-latency.csv). The timeout is recorded with a blank duration.
 
 To reproduce, use Chrome and install Playwright in a local Node environment. Run the following in PowerShell at the workspace root. The browser check creates and closes a disposable classroom. The stream script requires Dart dependencies.
 

@@ -58,10 +58,38 @@ class Flight extends ChangeNotifier {
     unawaited(_startup());
   }
   CommandLink? link;
+  CommandLink? _webLobby;
+  Timer? _lobbyExpiry;
+
+  // TLS and the first stream handshake can outlast a fast code entry.
+  // Warm only the initial browser lobby. This carries no room credentials.
+  void _prepareWebLobby() {
+    _webLobby = CommandLink(client, '', '');
+    _lobbyExpiry = Timer(const Duration(seconds: 30), _releaseWebLobby);
+  }
+
+  void _releaseWebLobby() {
+    _lobbyExpiry?.cancel();
+    _webLobby?.close();
+    _webLobby = null;
+  }
+
+  CommandLink takeLobby() {
+    _lobbyExpiry?.cancel();
+    final lobby = _webLobby;
+    _webLobby = null;
+    return lobby ?? CommandLink(client, '', '');
+  }
+
   Future<String> dispatch(String name, Object value) =>
       link?.send(name, value) ??
       client.flight.command(code, room['key'], name, value.toString());
   Future<void> _startup() async {
+    if (kIsWeb &&
+        !Uri.base.queryParameters.containsKey('view') &&
+        Uri.base.queryParameters['demo'] != '1') {
+      _prepareWebLobby();
+    }
     saved = await Local.read('room') != null;
     notifyListeners();
     if (Uri.base.queryParameters['demo'] == '1') {
@@ -92,6 +120,7 @@ class Flight extends ChangeNotifier {
   }
 
   void go(String value) {
+    if (value != 'join') _releaseWebLobby();
     page = value;
     notifyListeners();
   }
@@ -122,6 +151,7 @@ class Flight extends ChangeNotifier {
 
   @override
   void dispose() {
+    _releaseWebLobby();
     _stop();
     super.dispose();
   }
