@@ -1,114 +1,1426 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <base href="$FLUTTER_BASE_HREF">
-  <meta charset="UTF-8">
-  <meta name="theme-color" content="#070e20">
-  <meta name="description" content="Fifty students. Ten shared phones. One connected teacher. Identify a mystery planet together.">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <link rel="preload" href="flutter_bootstrap.js" as="script" fetchpriority="high">
-  <link rel="preload" href="main.dart.js" fetchpriority="high" as="script">
-  <link rel="preconnect" href="https://firefly-lab.api.serverpod.space" crossorigin>
-  <link rel="preload" as="fetch" href="assets/assets/config.json" crossorigin>
-  <link rel="modulepreload" href="canvaskit/chromium/canvaskit.js">
-  <link rel="preload" href="canvaskit/chromium/canvaskit.wasm" as="fetch" crossorigin>
-  <link rel="preconnect" href="https://firefly-lab.serverpod.space">
-  <link rel="manifest"   href="manifest.json">
-  <link rel="icon" href="favicon.png">
-  <title>Firefly · Mystery Planet</title>
-  <style>
-    body{margin:0;background:#070e20;color:#f5f8ff}
-    #start{position:fixed;inset:0;display:grid;place-content:center;overflow:auto;background:radial-gradient(ellipse at 50% 110%,#74407b 0,#1f3056 32%,#070e20 68%);text-align:center;font:500 17px/1.5 system-ui;padding:18px}
-    #start h1{font-size:clamp(40px,7vw,80px);letter-spacing:-.05em;margin:.2em 0;line-height:1.1}
-    #start b{color:#ffda81;font-size:13px;letter-spacing:3px}
-    #start p{color:#cbdbfb;max-width:30em;margin:.75em auto}
-    #start progress{display:block;accent-color:#ffda81;width:215px;height:6px;margin:32px auto 18px}
-    #start a{color:#93eaff;padding:12px;display:inline-block}
-    #start #route a{font-size:14px;font-weight:600;text-decoration:none;margin:4px;padding:9px 14px;border-radius:10px;border:1px solid #89cfff40;background:#13233e}
-    #start #route a:focus-visible{outline:3px solid #fff} #start .direct{font-size:14px;color:#aff5da;text-decoration:none} #start #route a:first-child{color:#071327;background:#ffd16d}
-    #start .orbit{width:78px;height:78px;border-radius:50%;border:1px solid #9ab6ff63;margin:0 auto 28px;animation:turn 4s linear infinite}
-    #start .orbit:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#ffda81;box-shadow:0 0 20px 6px #ffd16d99;margin:4px}
-    @keyframes turn{to{transform:rotate(360deg)}}
-    @media(prefers-reduced-motion:reduce){#start .orbit{animation:none}}
-  </style>
-</head>
-<body>
-<main id="start">
-  <div class="orbit"></div><b>FIREFLY &nbsp; / &nbsp; SCIENCE LAB</b>
-  <h1>Mystery Planet</h1>
-  <p id="brief">Fifty students. Ten shared phones. Can your class find its planet with just one internet connection?</p>
-  <nav id="route" aria-label="Start a mission"><a href="?demo=judge">Judge Mode</a><a href="?demo=live">Live Blackout</a><a href="?demo=blackout">60s simulation</a><a href="?demo=water">The Last Drop</a></nav>
-  <a class="direct" href="https://pjb1906.github.io/firefly/" target="_blank" rel="noopener">▶ Play the film while Firefly loads</a>
-  <progress aria-label="Loading stages" value="1" max="4"></progress>
-  <span id="stage" role="status">Loading the classroom…</span>
-  <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
-    <a href="https://pjb1906.github.io/firefly/" target="_blank" rel="noopener">Watch the film</a>
-    <a href="">Retry</a>
-  </div>
-</main>
-<script>
-  window.saveFlightSummary=text=>{
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
-    a.download='Firefly-Class-Report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
-  };
-  const mode=new URLSearchParams(location.search).get('demo');
-  if(location.search)document.querySelector('#route').hidden=true;
-  if(mode==='judge'){
-    document.querySelector('#start h1').textContent='Rescue a classroom';
-    document.querySelector('#brief').textContent='Choose a mission now. In guided play, two teams must share one working phone.';
-    document.querySelector('#route').hidden=false;
-    document.querySelector('#route').innerHTML='<a href="?demo=1">Start guided challenge</a><a href="?demo=arena">50 students</a><a href="?demo=challenge">Free play</a><a href="?demo=live">Two devices</a>';
-  }
-  // Keep the in-flight engine and asset downloads when a visitor picks a route.
-  document.querySelector('#route').addEventListener('click',e=>{
-    const link=e.target.closest('a');
-    if(!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.fireflyStarted||Number(document.querySelector("#start progress").value)>=3)return;
-    e.preventDefault();
-    history.replaceState(null,'',link.href);
-    document.querySelector('#brief').textContent='Opening '+link.textContent+'…';
-    document.querySelector('#route').hidden=true;
-  });
-  if(['live','water','hybrid'].includes(mode)){
-    document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];
-    document.querySelector('#brief').textContent='Opening a six-team room. Ask students to open Firefly and choose Join a team.';
-  }
-  if(new URLSearchParams(location.search).get('demo')==='blackout'){
-    document.querySelector('#start h1').textContent='Mission Blackout';
-    document.querySelector('#brief').textContent='Choose two devices to lose. Can you recover the missing experiments in sixty seconds?';
-  }
-  if(mode==='arena'){
-    document.querySelector('#start h1').textContent='50 students. Ten phones.';
-    document.querySelector('#brief').textContent='Invite a judge, then take two devices out of service.';
-  }
-  if(mode==='challenge'){
- document.querySelector('#start h1').textContent='Break my classroom';
- document.querySelector('#brief').textContent='Choose a team to lose a phone. Then change the plan while the Director is watching.';
- }
-  // Match mobile_scanner 7.5.1's fallback. Load both decoder and binary
-  // while connected, without touching camera permissions or streaming video.
-  window.addEventListener('flutter-first-frame', async () => {
-    const id = 'mobile-scanner-zxing-wasm';
-    if (document.getElementById(id)) return;
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
-    script.onload = async () => {
-      if (document.getElementById(id)) return;
-      script.id = id;
-      try {
-        await window.ZXingWASM.prepareZXingModule({fireImmediately:true});
-      } catch (_) {
-        script.remove();
+  <head>
+    <base href="$FLUTTER_BASE_HREF" />
+    <meta charset="UTF-8" />
+    <meta name="theme-color" content="#03151b" />
+    <meta
+      name="description"
+      content="Fifty students. Ten shared phones. One connected teacher. Identify a mystery planet together."
+    />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link
+      rel="preload"
+      href="expedition.webp"
+      as="image"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      href="flutter_bootstrap.js"
+      as="script"
+      fetchpriority="high"
+    />
+    <link rel="preload" href="main.dart.js" fetchpriority="high" as="script" />
+    <link
+      rel="preconnect"
+      href="https://firefly-lab.api.serverpod.space"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="fetch"
+      href="assets/assets/config.json"
+      crossorigin
+    />
+    <link rel="modulepreload" href="canvaskit/chromium/canvaskit.js" />
+    <link
+      rel="preload"
+      href="canvaskit/chromium/canvaskit.wasm"
+      as="fetch"
+      crossorigin
+    />
+    <link rel="preconnect" href="https://firefly-lab.serverpod.space" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="favicon.png" />
+    <title>Firefly · Mystery Planet</title>
+    <style>
+      @font-face {
+        font-display: swap;
+        font-family: Display;
+        src: url(assets/assets/bricolagegrotesque.ttf) format("truetype");
+        font-weight: 200 800;
       }
-    };
-    document.head.appendChild(script);
-  });
-  window.missionStage=(n,text)=>{
-    const start=document.querySelector('#start');
-    if(start){start.querySelector('progress').value=n;start.querySelector('#stage').textContent=text;}
-  };
-  const fallback=setTimeout(()=>{const el=document.querySelector('#slow');if(el)el.hidden=false},7000);
-  window.addEventListener('flutter-first-frame',()=>{clearTimeout(fallback);document.getElementById('start')?.remove()});
-</script>
-<script src="flutter_bootstrap.js" async></script></body>
+      @font-face {
+        font-display: swap;
+        font-family: Body;
+        src: url(assets/assets/dmsans.ttf) format("truetype");
+        font-weight: 100 900;
+      }
+      :root {
+        --paper: #fff2d7;
+        --light: #ffb258;
+        --orange: #ff793e;
+        --sky: #03151b;
+        --side: clamp(34px, 6.25vw, 160px);
+        --edge: clamp(17px, 4.9svh, 75px);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--sky);
+        font:
+          500 16px Body,
+          Arial,
+          sans-serif;
+        color: var(--paper);
+      }
+      a,
+      button {
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+        font: inherit;
+        padding: 0;
+        background: none;
+        border: 0;
+        touch-action: manipulation;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 6px;
+      }
+      button svg,
+      a svg {
+        pointer-events: none;
+      }
+      .poster {
+        position: relative;
+        min-height: max(100svh, 540px);
+        display: flex;
+        flex-direction: column;
+        isolation: isolate;
+        overflow: hidden;
+      }
+      .sky {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        z-index: -2;
+      }
+      .art {
+        position: absolute;
+        left: 78%;
+        top: 70%;
+        width: max(100%, 166svh);
+        aspect-ratio: 2;
+        transform: translate(-78%, -70%);
+        transform-origin: 82% 56%;
+        background: url(expedition.webp) center/100% 100% no-repeat;
+        animation: dawn 1.35s cubic-bezier(0.2, 0.7, 0.16, 1) both;
+      }
+      @keyframes dawn {
+        from {
+          opacity: 0.18;
+          transform: translate(-78%, -70%) scale(1.065);
+        }
+      }
+      .art svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .sky:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(to top, #020e14ed, transparent 15%),
+          linear-gradient(to bottom, #03151b80, transparent 13%),
+          linear-gradient(90deg, #05171c33, transparent 68%);
+        pointer-events: none;
+      }
+      .header,
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 0 var(--side);
+        gap: 16px;
+      }
+      .header {
+        padding-top: var(--edge);
+      }
+      .brand,
+      .film,
+      .play,
+      .controls,
+      .main,
+      .more,
+      .state,
+      .link,
+      .restore,
+      .site {
+        display: flex;
+        align-items: center;
+      }
+      .brand {
+        gap: 8px;
+        font: 800 clamp(25px, 2.1vw, 43px) Display;
+        letter-spacing: -0.036em;
+      }
+      .brand svg {
+        width: 1.29em;
+        height: 1.29em;
+        overflow: visible;
+        transition: transform 0.42s ease;
+      }
+      .brand:hover svg {
+        transform: translate(5px, -3px) rotate(-27deg);
+      }
+      .brand .abd {
+        animation: lume 2.4s infinite ease-in-out;
+      }
+      @keyframes lume {
+        50% {
+          filter: drop-shadow(0 0 6px #ffae36);
+        }
+      }
+      .film {
+        font-weight: 700;
+        gap: 12px;
+        font-size: clamp(14px, 1.05vw, 20px);
+        text-shadow: 0 1px 6px #000;
+      }
+      .play {
+        width: 2.52em;
+        height: 2.52em;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1.3px #fff0d6b8;
+        justify-content: center;
+        background: #05151b50;
+        transition:
+          background 0.23s,
+          transform 0.23s,
+          color 0.23s;
+      }
+      .play svg {
+        width: 0.78em;
+        margin-left: 2px;
+      }
+      .film:hover .play {
+        color: #0a171c;
+        background: var(--paper);
+        transform: scale(1.12);
+      }
+      .time {
+        font:
+          normal 0.82em Consolas,
+          monospace;
+        opacity: 0.85;
+      }
+      .hero {
+        margin: auto 0 auto var(--side);
+        padding: 4svh 0 6svh;
+        align-self: flex-start;
+      }
+      .kicker,
+      .state,
+      .link,
+      .site,
+      .num,
+      .tag {
+        font:
+          600 clamp(11px, 0.87vw, 16px)/1.2 "Courier New",
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.115em;
+      }
+      .kicker {
+        color: var(--light);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-weight: 700;
+        letter-spacing: 0.17em;
+      }
+      .stripes {
+        display: inline-block;
+        width: 30px;
+        height: 1.02em;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--orange) 0 6px,
+          transparent 6px 10px
+        );
+        transform: skewX(-27deg);
+        margin-left: 3px;
+      }
+      h1 {
+        font:
+          800 min(10.2vw, 17.1svh)/0.89 Display,
+          Arial,
+          sans-serif;
+        letter-spacing: -0.014em;
+        margin: 0.16em 0 0.22em -0.044em;
+        font-variation-settings: "opsz" 70;
+      }
+      .row {
+        display: block;
+        width: max-content;
+        position: relative;
+      }
+      .row:last-of-type {
+        padding-bottom: 0.03em;
+      }
+      .spark {
+        position: absolute;
+        right: -0.56em;
+        width: 0.48em;
+        top: 0.095em;
+        overflow: visible;
+      }
+      .spark path {
+        transform-origin: 50% 50%;
+        transform-box: fill-box;
+        animation: glint 4.8s ease-in-out infinite;
+      }
+      .spark path + path {
+        animation-delay: -2s;
+      }
+      @keyframes glint {
+        0%,
+        82%,
+        100% {
+          transform: scale(1) rotate(0);
+        }
+        91% {
+          transform: scale(0.68) rotate(90deg);
+        }
+      }
+      .desc {
+        font-size: clamp(16px, 1.37vw, 27px);
+        font-weight: 460;
+        line-height: 1.45;
+        letter-spacing: -0.016em;
+        margin: 0 0 1.52em;
+        color: #e1e5dc;
+        max-width: min(25em, 41vw);
+        text-wrap: pretty;
+      }
+      .controls {
+        gap: clamp(21px, 2.3vw, 46px);
+        position: relative;
+        width: max-content;
+        font-size: clamp(15px, 1.15vw, 22px);
+      }
+      .main,
+      .restore {
+        background: #ff8547;
+        color: #121b1c;
+        min-height: 3.28em;
+        gap: 1.9em;
+        justify-content: space-between;
+        padding: 0 1.24em;
+        font-weight: 800;
+        border-radius: 5px;
+        clip-path: polygon(
+          0 0,
+          calc(100% - 12px) 0,
+          100% 12px,
+          100% 100%,
+          0 100%
+        );
+        transition:
+          background 0.2s,
+          transform 0.24s;
+      }
+      .main svg,
+      .restore svg {
+        width: 1.38em;
+        transition: transform 0.25s;
+      }
+      .main:hover,
+      .restore:hover,
+      .main:focus-visible,
+      .restore:focus-visible {
+        background: #ffc073;
+        transform: translateY(-2px);
+      }
+      .main:hover svg {
+        transform: translateX(4px);
+      }
+      .main:active,
+      .restore:active,
+      .more:active {
+        transform: scale(0.96);
+      }
+      .more {
+        font-weight: 680;
+        gap: 0.72em;
+        min-height: 3em;
+        transition: color 0.22s;
+      }
+      .more svg {
+        width: 1.04em;
+        transition: transform 0.28s;
+      }
+      .more[aria-expanded="true"] svg {
+        transform: rotate(45deg);
+      }
+      .more:hover {
+        color: var(--light);
+      }
+      .picker {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        left: 48%;
+        padding: 7px 17px;
+        width: clamp(266px, 22vw, 390px);
+        background: #fff2d7;
+        color: #0c2123;
+        border-radius: 5px;
+        transform-origin: 50% 100%;
+        box-shadow: 0 12px 50px #0005;
+        z-index: 4;
+        animation: menu 0.22s ease-out;
+      }
+      @keyframes menu {
+        from {
+          opacity: 0;
+          transform: translateY(6px) scale(0.96);
+        }
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 0.95em 0;
+        border-bottom: 1px solid #0c212333;
+        font-weight: 760;
+      }
+      .choice:last-child {
+        border: 0;
+      }
+      .choice svg {
+        margin-left: auto;
+        width: 1em;
+        transition: transform 0.2s;
+      }
+      .choice:hover svg {
+        transform: translate(3px, -3px);
+      }
+      .choice:hover,
+      .choice:focus-visible {
+        color: #a83510;
+        outline-color: #b43c09;
+      }
+      .num {
+        opacity: 0.65;
+      }
+      .foot {
+        padding-bottom: var(--edge);
+        align-items: flex-end;
+        min-height: 45px;
+      }
+      .loader {
+        width: clamp(260px, 28vw, 540px);
+      }
+      .state {
+        justify-content: space-between;
+        letter-spacing: 0.09em;
+        line-height: 1.5;
+        gap: 10px;
+      }
+      .state span:last-child {
+        color: var(--light);
+      }
+      .track {
+        height: 3px;
+        margin-top: 12px;
+        position: relative;
+        isolation: isolate;
+        background: #f9f8df50;
+      }
+      .line {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 100%;
+        width: 0;
+        background: var(--light);
+        transition: width 1.25s cubic-bezier(0.2, 0.6, 0.2, 1);
+      }
+      .line:after {
+        content: "";
+        position: absolute;
+        right: -3px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 6px;
+        height: 6px;
+        background: #ffe8bb;
+        box-shadow: 0 0 8px 1px #f98630;
+        border-radius: 50%;
+      }
+      .track:after {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          to right,
+          transparent 0 calc(25% - 4px),
+          #0a181c calc(25% - 4px) 25%
+        );
+        content: "";
+      }
+      .site {
+        font-weight: 500;
+        text-shadow: 0 1px 8px #021115;
+        gap: 1.45em;
+        letter-spacing: 0.08em;
+      }
+      .site b {
+        color: #ff9153;
+        margin-right: 4px;
+        font-size: 1.17em;
+      }
+      .site i {
+        height: 1em;
+        width: 1px;
+        background: #ffebc98f;
+        transform: rotate(20deg);
+      }
+      .link {
+        gap: 8px;
+        letter-spacing: 0.09em;
+      }
+      .link:hover {
+        color: var(--light);
+      }
+      .link svg {
+        width: 1.18em;
+        transition: transform 0.33s;
+      }
+      .link:hover svg {
+        transform: rotate(-100deg);
+      }
+      .hero.mode h1 {
+        font-size: min(9vw, 16svh);
+      }
+      @media (max-aspect-ratio: 6/5) {
+        .hero.mode h1 {
+          font-size: min(16vw, 9.6svh);
+        }
+      }
+      .hero.in .kicker,
+      .hero.in .row,
+      .hero.in .desc,
+      .hero.in .controls {
+        animation: appear 0.68s cubic-bezier(0.17, 0.72, 0.24, 1) both;
+      }
+      .hero.in .row {
+        animation-delay: 0.06s;
+      }
+      .hero.in .row + .row {
+        animation-delay: 0.14s;
+      }
+      .hero.in .desc {
+        animation-delay: 0.22s;
+      }
+      .hero.in .controls {
+        animation-delay: 0.29s;
+      }
+      @keyframes appear {
+        from {
+          transform: translateY(26px);
+          opacity: 0;
+          filter: blur(4px);
+        }
+      }
+      .ring {
+        transform-origin: 1457px 510px;
+        animation: transmit 4.6s ease-out infinite;
+        opacity: 0;
+      }
+      .ring.r2 {
+        animation-delay: 0.42s;
+      }
+      .ring.r3 {
+        animation-delay: 0.84s;
+      }
+      @keyframes transmit {
+        0% {
+          transform: scale(0.38);
+        }
+        9% {
+          opacity: 0.95;
+        }
+        47%,
+        100% {
+          transform: scale(2.8);
+          opacity: 0;
+        }
+      }
+      .star {
+        animation: twinkle 3.1s ease-in-out infinite alternate;
+      }
+      @keyframes twinkle {
+        from {
+          opacity: 0.18;
+        }
+        to {
+          opacity: 0.96;
+        }
+      }
+      .signal {
+        stroke-dasharray: 0.024 0.976;
+        stroke-dashoffset: 0.024;
+        animation: ping 6s 0.7s ease-in-out infinite;
+        filter: drop-shadow(0 0 3px #ffaf58);
+      }
+      #trail {
+        stroke-dasharray: 3 10;
+        opacity: 0;
+        animation: trail 6s 0.7s ease-in-out infinite;
+      }
+      @keyframes trail {
+        8%,
+        43% {
+          opacity: 0;
+        }
+        20%,
+        30% {
+          opacity: 0.54;
+        }
+      }
+      @keyframes ping {
+        0% {
+          stroke-dashoffset: 0.037;
+          opacity: 0;
+        }
+        5%,
+        32% {
+          opacity: 0.93;
+        }
+        39%,
+        100% {
+          stroke-dashoffset: -0.999;
+          opacity: 0;
+        }
+      }
+      .antenna {
+        position: absolute;
+        left: 82.1%;
+        top: 57.5%;
+        width: 8%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+      }
+      .antenna:hover,
+      .antenna:focus-visible {
+        background: radial-gradient(closest-side, #ffce6e60, transparent);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (min-aspect-ratio: 3/2) {
+        .art {
+          mask-image:
+            linear-gradient(to bottom, transparent, #000 7% 91%, transparent),
+            linear-gradient(to right, transparent, #000 10%);
+          mask-composite: intersect;
+        }
+      }
+      @media (min-aspect-ratio: 19/10) {
+        .art {
+          top: 77%;
+          width: 197svh;
+          left: 80%;
+          transform-origin: 75% 60%;
+        }
+      }
+      @media (min-aspect-ratio: 21/10) {
+        .art {
+          top: 77%;
+          width: 197svh;
+          left: calc(100% - 42svh);
+        }
+        h1 {
+          font-size: 16svh;
+        }
+        .desc {
+          font-size: 2.42svh;
+        }
+        .hero {
+          padding: 2svh 0;
+        }
+        .controls {
+          font-size: 2.1svh;
+        }
+      }
+      @media (max-aspect-ratio: 3/2) {
+        .art {
+          width: 119%;
+          left: 81%;
+          top: 63%;
+          mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 10% 83%,
+            transparent
+          );
+        }
+        .sky:after {
+          background:
+            linear-gradient(
+              0deg,
+              #03151b 0%,
+              transparent 24%,
+              transparent 78%,
+              #03151b 98%
+            ),
+            linear-gradient(90deg, #03151b8f, transparent 62%);
+        }
+        .desc {
+          max-width: 39vw;
+        }
+        .hero {
+          padding: 3svh 0;
+        }
+      }
+      @media (max-aspect-ratio: 6/5),
+        (max-width: 760px) and (orientation: portrait) {
+        :root {
+          --side: 7vw;
+          --edge: clamp(15px, 3svh, 32px);
+        }
+        .poster {
+          min-height: max(100svh, 710px);
+        }
+        .sky {
+          height: 53%;
+          overflow: visible;
+        }
+        .sky:after {
+          background: linear-gradient(
+            to bottom,
+            #03151b 0%,
+            transparent 30%,
+            transparent 68%,
+            #03151b 98%
+          );
+        }
+        .art {
+          mask-image: none;
+          top: 6%;
+          left: 50%;
+          width: auto;
+          height: 90%;
+          transform: translateX(-74%);
+          animation: mobileDawn 1s ease-out both;
+          transform-origin: 74% 50%;
+        }
+        @keyframes mobileDawn {
+          from {
+            opacity: 0;
+            transform: translateX(-74%) scale(1.07);
+          }
+        }
+        .header {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+        }
+        .brand {
+          font-size: 25px;
+        }
+        .film {
+          font-size: 14px;
+          gap: 8px;
+        }
+        .play {
+          width: 2.14em;
+          height: 2.14em;
+        }
+        .time {
+          display: none;
+        }
+        .hero {
+          margin: max(39svh, 279px) var(--side) auto;
+          padding: 1svh 0 3svh;
+          align-self: stretch;
+        }
+        .kicker {
+          font-size: 11px;
+          gap: 10px;
+        }
+        h1 {
+          font-size: min(19.9vw, 10.7svh);
+          margin: 0.22em 0 0.24em -0.04em;
+        }
+        .desc {
+          font-size: clamp(16px, 2svh, 23px);
+          max-width: 27em;
+          margin-bottom: 1.3em;
+        }
+        .foot {
+          flex-direction: column-reverse;
+          align-items: flex-start;
+          gap: 4.6svh;
+        }
+        .site {
+          font-size: clamp(10px, 2.64vw, 13px);
+          width: min(100%, 400px);
+          justify-content: space-between;
+          gap: 0.2em;
+          letter-spacing: 0.045em;
+        }
+        .site b {
+          margin-right: 1px;
+        }
+        .site i {
+          background: #ffebc942;
+        }
+        .controls {
+          font-size: clamp(14px, 3.8vw, 18px);
+          gap: 6vw;
+        }
+        .main {
+          gap: 1.1em;
+        }
+        .picker {
+          left: auto;
+          right: 0;
+        }
+        .loader {
+          width: 100%;
+        }
+      }
+      @media (max-aspect-ratio: 6/5) and (min-width: 600px) {
+        .art {
+          width: 124%;
+          left: 69%;
+          top: 11%;
+          height: auto;
+          mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 10% 79%,
+            transparent
+          );
+        }
+        .sky {
+          height: 57%;
+          overflow: hidden;
+        }
+        .hero {
+          margin-top: 44svh;
+        }
+        h1 {
+          font-size: 10.6vw;
+        }
+        .row {
+          display: inline;
+        }
+        .spark {
+          display: none;
+        }
+      }
+      @media (max-height: 570px) and (min-aspect-ratio: 6/5) {
+        .poster {
+          min-height: 450px;
+        }
+        .hero {
+          padding: 15px 0;
+        }
+        .art {
+          width: 108%;
+          left: 76%;
+        }
+        .site {
+          display: none;
+        }
+        h1 {
+          font-size: clamp(58px, 15svh, 84px);
+        }
+        .desc {
+          font-size: 14px;
+          margin-bottom: 12px;
+        }
+        .controls {
+          font-size: 13px;
+        }
+      }
+      @media (max-aspect-ratio: 6/5) and (min-width: 600px) and (min-aspect-ratio: 9/10) {
+        .art {
+          width: 108%;
+          left: 76%;
+          top: 5%;
+        }
+        .hero {
+          margin-top: 45svh;
+        }
+        .sky {
+          height: 53%;
+        }
+      }
+      @media (max-width: 355px) {
+        .main {
+          padding: 0 1em;
+          gap: 0.75em;
+        }
+        .controls {
+          gap: 4vw;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          animation: none !important;
+          transition: none !important;
+        }
+        .signal {
+          display: none;
+        }
+      }
+
+      #start {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        background: var(--sky);
+        min-height: 0;
+        overflow: auto;
+        transition: opacity 0.24s ease;
+      }
+      #start.depart {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #start .line {
+        transition-duration: 0.42s;
+      }
+      #start .state {
+        flex-wrap: wrap;
+      }
+      #start .sky {
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #start .antenna {
+        pointer-events: auto;
+      }
+      @media (max-width: 400px) {
+        .controls {
+          gap: 4vw;
+          font-size: 14px;
+        }
+        .main {
+          gap: 0.7em;
+          padding: 0 0.91em;
+        }
+        .desc {
+          margin-bottom: 1em;
+        }
+        .foot {
+          gap: 3svh;
+        }
+      }
+      @media (max-width: 599px) and (max-aspect-ratio: 6/5) {
+        .hero {
+          margin-top: 40svh;
+        }
+        .art {
+          height: min(90%, 111vw);
+          mask-image:
+            linear-gradient(to right, #000 95%, transparent),
+            linear-gradient(to bottom, #000 84%, transparent);
+          mask-composite: intersect;
+        }
+      }
+      @media (max-height: 720px) and (max-aspect-ratio: 6/5) {
+        .hero {
+          margin-top: 36svh;
+          padding-bottom: 1svh;
+        }
+        .sky {
+          height: 48%;
+        }
+        .art {
+          left: 54%;
+          top: 9%;
+        }
+        .desc {
+          font-size: 15px;
+        }
+        .foot {
+          gap: 2svh;
+        }
+        .site {
+          display: none;
+        }
+      }
+      @media (max-height: 480px) and (min-aspect-ratio: 6/5) {
+        .hero {
+          padding: 8px 0;
+        }
+        .hero h1,
+        .hero.mode h1 {
+          font-size: min(8.2vw, 14svh);
+        }
+        .header {
+          padding-top: 10px;
+        }
+        .foot {
+          padding-bottom: 12px;
+        }
+        .track {
+          margin-top: 5px;
+        }
+        .kicker,
+        .site {
+          display: none;
+        }
+        .desc {
+          font-size: 13px;
+          max-width: 45vw;
+          margin-bottom: 8px;
+        }
+        .controls {
+          font-size: 12px;
+          gap: 12px;
+        }
+        .picker {
+          left: 0;
+          bottom: 100%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #start,
+        #start .line {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="poster" id="start">
+      <div class="sky">
+        <div class="art">
+          <svg viewBox="0 0 1774 887" fill="none" aria-hidden="true">
+            <g id="stars" fill="#fff7d2"></g>
+            <g stroke="#fff1cb" stroke-width="2" stroke-linecap="round">
+              <path class="ring" d="M1416 510 Q1418 479 1443 472" />
+              <path class="ring r2" d="M1416 510 Q1418 479 1443 472" />
+              <path class="ring r3" d="M1416 510 Q1418 479 1443 472" />
+              <path
+                id="trail"
+                d="M1456 509 Q1312 165 1133 161 T842 257 C791 310 904 323 856 202 Q809 86 603 -40"
+              />
+              <path
+                class="signal"
+                stroke-width="3"
+                pathLength="1"
+                d="M1456 509 Q1312 165 1133 161 T842 257 C791 310 904 323 856 202 Q809 86 603 -40"
+              />
+            </g>
+          </svg>
+          <button class="antenna" aria-label="Ping the lunar lander"></button>
+        </div>
+      </div>
+      <header class="header">
+        <button class="brand" aria-label="Replay Firefly animation">
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <g transform="translate(20 19) rotate(27)" fill="#ffb450">
+              <g id="wing">
+                <path fill="#fff2d7" d="M3 2C4 -17 23 -21 17 -8Q14 -2 3 2" />
+                <path d="M5 4Q18 -3 17 6Q16 11 5 4" />
+              </g>
+              <use href="#wing" transform="scale(-1 1)" />
+              <circle cy="-7" r="3.2" />
+              <ellipse class="abd" cy="9" rx="3.5" ry="7.5" />
+            </g></svg
+          >Firefly
+        </button>
+        <a
+          href="https://pjb1906.github.io/firefly/"
+          target="_blank"
+          rel="noopener"
+          class="film"
+          ><span class="play"
+            ><svg viewBox="0 0 10 12">
+              <path d="M0 0L10 6 0 12Z" fill="currentColor" /></svg></span
+          >Watch film <span class="time">02:58</span></a
+        >
+      </header>
+      <section class="hero in">
+        <div class="kicker">
+          <i class="stripes"></i><span id="chapter">Mission 01</span>
+        </div>
+        <h1>
+          <span class="row" id="one">Mystery</span>
+          <span class="row"
+            ><span id="two">Planet</span
+            ><svg class="spark" viewBox="0 0 64 64" aria-hidden="true">
+              <path
+                fill="#ff8547"
+                d="M25 12Q27 35 50 37Q27 39 25 62Q23 39 0 37Q23 35 25 12"
+              />
+              <path
+                fill="#ffce75"
+                d="M52 0Q53 11 64 12Q53 13 52 24Q51 13 40 12Q51 11 52 0"
+              /></svg
+          ></span>
+        </h1>
+        <p class="desc" id="brief">
+          Our lander lost its coordinates. Can your class identify the planet
+          using gravity and the night sky?
+        </p>
+        <div class="controls">
+          <a class="main" href="?demo=judge" data-id="judge"
+            >Judge Mode
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+            >
+              <path d="M2 12H21M13 4L21 12 13 20" /></svg
+          ></a>
+          <button class="more" aria-expanded="false" aria-controls="missions">
+            More missions<svg
+              viewBox="0 0 18 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M1 9H17M9 1V17" />
+            </svg>
+          </button>
+          <nav
+            class="picker"
+            id="missions"
+            aria-label="More missions"
+            hidden
+          ></nav>
+          <button class="restore" hidden>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path d="M22 12H3M11 4L3 12 11 20" /></svg
+            >Back to missions
+          </button>
+        </div>
+      </section>
+      <footer class="foot">
+        <div class="loader">
+          <div class="state">
+            <span id="status" role="status">Loading classroom</span
+            ><span id="phase">01 / 04</span
+            ><a class="link" href="" hidden
+              ><svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M3 8A7 7 0 1 1 4 14M3 2V8H9" /></svg
+              >Retry</a
+            >
+          </div>
+          <div class="track"><div class="line"></div></div>
+        </div>
+        <div class="site">
+          <span><b>50</b> students</span><i></i><span><b>10</b> phones</span
+          ><i></i><span><b>1</b> connection</span>
+        </div>
+      </footer>
+    </main>
+    <script>
+      (() => {
+        const $ = (q) => document.querySelector(q),
+          still = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const params = new URLSearchParams(location.search);
+        const guided = params.get("demo") === "judge";
+        const missions = {
+          1: [
+            "Start guided challenge",
+            "Guided",
+            "rescue",
+            "Two teams, one working phone. Keep both experiments alive.",
+          ],
+          challenge: [
+            "Free play",
+            "Free",
+            "play",
+            "Flag a device, protect a helper and watch the Director find another route.",
+          ],
+          hybrid: [
+            "Hybrid Blackout",
+            "Hybrid",
+            "Blackout",
+            "Connect your teams and test a classroom handoff.",
+          ],
+          judge: [
+            "Judge Mode",
+            "Judge",
+            "Mode",
+            "Two teams have one working phone. Help both finish their experiments without losing a reading.",
+          ],
+          arena: [
+            "50-student challenge",
+            "Ten",
+            "phones",
+            "Join from another screen. Drop your signal and see how the class recovers.",
+          ],
+          live: [
+            "Live Blackout",
+            "Live",
+            "Blackout",
+            "Connect two devices. What happens when one team goes silent halfway through the experiment?",
+          ],
+          blackout: [
+            "60s simulation",
+            "Mission",
+            "Blackout",
+            "Two phones go down. You have sixty seconds to rescue both experiments.",
+          ],
+          water: [
+            "The Last Drop",
+            "The Last",
+            "Drop",
+            "Six teams tested the water. One result disagrees. Which team should repeat its experiment?",
+          ],
+        };
+        const picker = $(".picker"),
+          more = $(".more"),
+          hero = $(".hero"),
+          art = $(".art"),
+          main = $(".main"),
+          back = $(".restore");
+        const routes = guided
+          ? ["arena", "challenge", "live"]
+          : ["arena", "live", "blackout", "water"];
+        if (guided) {
+          main.dataset.id = "1";
+          main.href = "?demo=1";
+          main.firstChild.textContent = "Start guided challenge ";
+          more.firstChild.textContent = "More ";
+        }
+        picker.innerHTML = routes
+          .map(
+            (id, i) =>
+              '<a class="choice" data-id="' +
+              id +
+              '" href="?demo=' +
+              id +
+              '"><span class="num">0' +
+              (i + 1) +
+              "</span>" +
+              missions[id][0] +
+              '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 14 14 2M3 2H14V13"/></svg></a>',
+          )
+          .join("");
+        function menu(on) {
+          picker.hidden = !on;
+          more.setAttribute("aria-expanded", on);
+          if (!on && ready) dismiss();
+        }
+        more.onclick = () => menu(picker.hidden);
+        document.querySelector("#start").addEventListener("click", (e) => {
+          if (!e.target.closest(".controls")) menu(false);
+        });
+        document.querySelector("#start").addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !picker.hidden) {
+            menu(false);
+            more.focus();
+          }
+        });
+        let seed = 257;
+        function random() {
+          return (seed = (seed * 16807) % 2147483647) / 2147483647;
+        }
+        for (let i = 0; i < 80; i++) {
+          const dot = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "circle",
+          );
+          dot.setAttribute("cx", random() * 935);
+          dot.setAttribute("cy", random() * 593);
+          dot.setAttribute("r", random() * 1.25 + 0.28);
+          dot.setAttribute("class", "star");
+          dot.style.animationDelay = -random() * 7 + "s";
+          $("#stars").append(dot);
+        }
+        function ping() {
+          if (still.matches) return;
+          art.querySelectorAll(".ring,.signal,#trail").forEach((el) => {
+            for (const a of el.getAnimations()) {
+              a.cancel();
+              a.play();
+            }
+          });
+        }
+        $(".antenna").onclick = ping;
+
+        const root = $("#start"),
+          label = $("#status"),
+          phase = $("#phase"),
+          retry = $(".link");
+        let ready = false,
+          closing = false;
+        function show(id) {
+          const item = missions[id];
+          if (!item) return;
+          hero.classList.remove("in");
+          hero.classList.add("mode");
+          $("#chapter").textContent = item[0];
+          $("#one").textContent = item[1];
+          $("#two").textContent = item[2];
+          $("#brief").textContent = item[3];
+          hero.getBoundingClientRect();
+          hero.classList.add("in");
+          ping();
+        }
+        function dismiss() {
+          if (closing || !picker.hidden) return;
+          closing = true;
+          root.classList.add("depart");
+          setTimeout(
+            () => {
+              root.remove();
+              delete window.missionStage;
+            },
+            still.matches ? 0 : 260,
+          );
+        }
+        function choose(id) {
+          history.replaceState(null, "", "?demo=" + id);
+          menu(false);
+          show(id);
+          main.hidden = more.hidden = true;
+          back.hidden = false;
+          if (!still.matches)
+            art.animate([{ scale: 1 }, { scale: 1.045 }, { scale: 1 }], {
+              duration: 1000,
+              easing: "ease-in-out",
+            });
+        }
+        const homeBrief = $("#brief").textContent;
+        if (params.has("demo")) show(params.get("demo"));
+        if (location.search && !guided) $(".controls").hidden = true;
+        document.querySelectorAll("[data-id]").forEach(
+          (a) =>
+            (a.onclick = (e) => {
+              if (
+                e.ctrlKey ||
+                e.metaKey ||
+                e.shiftKey ||
+                e.altKey ||
+                window.fireflyStarted ||
+                ready
+              )
+                return;
+              e.preventDefault();
+              choose(a.dataset.id);
+              if (!e.detail) back.focus();
+            }),
+        );
+        back.onclick = () => {
+          if (window.fireflyStarted || ready || guided) {
+            location.assign(guided ? "?demo=judge" : "./");
+            return;
+          }
+          history.replaceState(null, "", "./");
+          $("#chapter").textContent = "Mission 01";
+          $("#one").textContent = "Mystery";
+          $("#two").textContent = "Planet";
+          $("#brief").textContent = homeBrief;
+          hero.classList.remove("mode");
+          main.hidden = more.hidden = false;
+          back.hidden = true;
+          main.focus();
+        };
+        $(".brand").onclick = () => {
+          if (!still.matches) {
+            for (const a of root.getAnimations({ subtree: true })) {
+              a.cancel();
+              a.play();
+            }
+          }
+        };
+        const slow = setTimeout(() => {
+          phase.hidden = true;
+          retry.hidden = false;
+          label.textContent = "Still loading…";
+        }, 9000);
+        window.missionStage = (n, text) => {
+          label.textContent = text;
+          phase.textContent = "0" + n + " / 04";
+          $(".line").style.width = n * 25 + "%";
+        };
+        requestAnimationFrame(() => {
+          if (!window.fireflyStarted && phase.textContent === "01 / 04")
+            $(".line").style.width = "25%";
+        });
+        window.addEventListener(
+          "flutter-first-frame",
+          () => {
+            clearTimeout(slow);
+            ready = true;
+            retry.hidden = true;
+            phase.hidden = false;
+            window.missionStage(4, "Classroom ready");
+            dismiss();
+          },
+          { once: true },
+        );
+      })();
+      window.saveFlightSummary = (text) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([text], { type: "text/plain;charset=utf-8" }),
+        );
+        a.download = "Firefly-Class-Report.txt";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+      };
+      // Match mobile_scanner 7.5.1's fallback. Load both decoder and binary
+      // while connected, without touching camera permissions or streaming video.
+      window.addEventListener("flutter-first-frame", async () => {
+        const id = "mobile-scanner-zxing-wasm";
+        if (document.getElementById(id)) return;
+        const script = document.createElement("script");
+        script.src =
+          "https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js";
+        script.onload = async () => {
+          if (document.getElementById(id)) return;
+          script.id = id;
+          try {
+            await window.ZXingWASM.prepareZXingModule({
+              fireImmediately: true,
+            });
+          } catch (_) {
+            script.remove();
+          }
+        };
+        document.head.appendChild(script);
+      });
+    </script>
+    <script src="flutter_bootstrap.js" async></script>
+  </body>
 </html>
