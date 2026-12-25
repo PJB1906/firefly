@@ -1,5 +1,7 @@
 # Flight Director · Field guide
 
+[Private Claude setup, spending controls and comparison with free OpenRouter](claude.md)
+
 ## Flight Director 4.0
 
 In a six-team classroom try “Team two has lost its phone. Team six is already struggling, and we have less than a minute left.” Verify the recipient, protection and proposed timer before approving. For manual flags use **Set multiple constraints**. The parser recognizes a subset of English, Hindi and Hinglish. Keep one request per clause and name the teams. Ambiguous or unsupported combinations can require clarification. The free model switch lives under Devices, model & time limit or in Ask director.

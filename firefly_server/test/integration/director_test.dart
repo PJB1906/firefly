@@ -421,6 +421,17 @@ void main() {
           );
         }
         expect(team['providers'], isNull);
+        expect(h['providers']['claude'], false);
+        for (final prefix in ['haiku', 'sonnet', 'opus', 'other']) {
+          expect(
+            (await cmd(h, 'consult', '$prefix:Team 2 offline'))['error'],
+            isNotNull,
+          );
+          expect(
+            (await cmd(team, 'consult', '$prefix:Team 2 offline'))['error'],
+            isNotNull,
+          );
+        }
         final old = await cmd(h, 'consult', 'local:Teams 2 and 4 offline');
         final initial = await cmd(h, 'report', report(h['tasks'][0]));
         expect((await cmd(h, 'approve', approval(old)))['error'], isNotNull);

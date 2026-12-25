@@ -174,7 +174,7 @@ class Coach {
     if (request['intent'] == 'checkpoint') {
       if (intent != 'checkpoint') {
         throw const FormatException(
-          'OpenRouter proposal · expected a question',
+          'Model proposal · expected a question',
         );
       }
       final subject = request['topic'];
@@ -185,7 +185,7 @@ class Coach {
             teams.length != (request['teams'] as List).length ||
             !(request['teams'] as List).every(teams.contains))) {
       throw const FormatException(
-        'OpenRouter proposal · incomplete device request',
+        'Model proposal · incomplete device request',
       );
     }
     if (['recover', 'restore'].contains(intent)) {

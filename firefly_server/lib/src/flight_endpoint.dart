@@ -43,10 +43,29 @@ class FlightEndpoint extends Endpoint {
     }
   }
 
-  Providers _services(Session session) => Providers(
-    routerKey: session.serverpod.getPassword('openRouterKey'),
-    voiceKey: session.serverpod.getPassword('gnaniKey'),
-  );
+  Providers _services(Session session, Mission room) {
+    // A cloud secret alone must never enable paid calls for public rooms.
+    final local =
+        session.serverpod.runMode == ServerpodRunMode.development &&
+        const {
+          '127.0.0.1',
+          '::1',
+          '::ffff:127.0.0.1',
+        }.contains(session.request?.connectionInfo.remote.address.toString());
+    final enrolled =
+        (session.serverpod.getPassword('anthropicRoom') ??
+            session.serverpod.getPassword('ANTHROPICROOM')) ==
+        room.code;
+    return Providers(
+      anthropicKey: local || enrolled
+          ? session.serverpod.getPassword('anthropicKey') ??
+                session.serverpod.getPassword('ANTHROPICKEY')
+          : null,
+      routerKey: session.serverpod.getPassword('openRouterKey'),
+      voiceKey: session.serverpod.getPassword('gnaniKey'),
+    );
+  }
+
   static final _launches = <String, List<DateTime>>{};
   Future<String> launch(
     Session session,
@@ -197,7 +216,7 @@ class FlightEndpoint extends Endpoint {
       }
       final data = jsonDecode(room.state) as Json;
       if (data['claim'] != null) return _error('Mission already complete.');
-      final services = _services(session);
+      final services = _services(session, room);
       try {
         if (action == 'transcribe') {
           return jsonEncode({
@@ -211,9 +230,13 @@ class FlightEndpoint extends Endpoint {
             ),
           });
         }
-        if (payload.length > 220 ||
-            !(payload.startsWith('free:') || payload.startsWith('local:'))) {
+        if (payload.length > 220 || !payload.contains(':')) {
           return _error('Check the request and keep it short.');
+        }
+        final route = payload.split(':').first;
+        final model = ClaudeModel.select(route);
+        if (model != null && !services.claude) {
+          return _error('Claude is not enabled for this room.');
         }
         final input = payload.substring(payload.indexOf(':') + 1).trim();
         if (input.isEmpty) return _error('Describe the classroom issue.');
@@ -234,7 +257,8 @@ class FlightEndpoint extends Endpoint {
           agent,
           code,
           input,
-          payload.startsWith('free:'),
+          route != 'local',
+          model: model,
         );
         if (structured && proposal['intent'] == 'recover') {
           proposal['constraint'] =
@@ -252,7 +276,9 @@ class FlightEndpoint extends Endpoint {
           'Evidence · ${agent.evidence.accepted.length} verified, ${agent.pending.length} open',
           'Participation · ${agent.votes.length} votes, ${agent.clockErrors} timing and ${agent.moonErrors} sky conflicts',
           if (proposal['inspection'] != null)
-            'Model requested ${proposal["inspection"]}',
+            proposal['localInspection'] == true
+                ? 'Built-in inspection · ${proposal["inspection"]} · Claude proposed the action'
+                : 'Model requested ${proposal["inspection"]}',
           if (proposal['options'] != null)
             'Simulated ${proposal["options"].length} strategies against live availability',
           if (proposal['button'] != null)
@@ -1037,7 +1063,7 @@ class FlightEndpoint extends Endpoint {
     final evidence = Evidence(tasks);
     final advice = Director(evidence, focus: focus).plan();
     final coach = Coach(data);
-    final services = _services(session);
+    final services = _services(session, room);
     advice['diagnosis'] = coach.diagnosis;
     advice['focus'] = focus.label;
     advice['prompt'] = focus.prompt;
@@ -1152,7 +1178,11 @@ class FlightEndpoint extends Endpoint {
       'key': key,
       'advice': advice,
       if (role == 0)
-        'providers': {'router': services.router, 'voice': services.voice},
+        'providers': {
+          'router': services.router,
+          'voice': services.voice,
+          'claude': services.claude,
+        },
       'away': data['away'] ?? [],
       'tracking': coach.log(data),
       if (data['prioritize'] == true) 'priority': advice['task'],

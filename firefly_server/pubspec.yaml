@@ -16,6 +16,8 @@ dependencies:
   serverpod_cloud_storage: 4.2.0
 
 dev_dependencies:
+  firefly_client:
+    path: ../firefly_client
   lints: '>=3.0.0 <7.0.0'
   serverpod_test: 4.2.0
   test: ^1.25.5

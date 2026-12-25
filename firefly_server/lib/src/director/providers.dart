@@ -41,13 +41,42 @@ class Allowance {
   void finish(String room) => _active.remove(room);
 }
 
+/// Only these model identifiers may be sent to Anthropic.
+enum ClaudeModel {
+  haiku('claude-haiku-4-5-20251001', 'Haiku 4.5'),
+  sonnet('claude-sonnet-4-6', 'Sonnet 4.6');
+
+  final String id, label;
+  const ClaudeModel(this.id, this.label);
+
+  static ClaudeModel? select(String name) => switch (name) {
+    'haiku' => haiku,
+    'sonnet' => sonnet,
+    'local' || 'free' => null,
+    _ => throw const FormatException('Unknown planning provider.'),
+  };
+}
+
 class Providers {
-  final String? routerKey, voiceKey;
+  final String? routerKey, voiceKey, anthropicKey;
+  final Allowance? limit;
+  static final paid = Allowance(6, 2);
+  // Only the offline comparison harness can reproduce the earlier two-call
+  // experiment. No request field or model output enables this mode.
+  final bool benchmarkTwoCalls;
+  bool get claude => anthropicKey?.trim().isNotEmpty == true;
+
   final http.Client Function() create;
   static final planning = Allowance(20, 4);
   static final speech = Allowance(20, 5);
-  Providers({this.routerKey, this.voiceKey, http.Client Function()? create})
-    : create = create ?? http.Client.new;
+  Providers({
+    this.benchmarkTwoCalls = false,
+    this.anthropicKey,
+    this.limit,
+    this.routerKey,
+    this.voiceKey,
+    http.Client Function()? create,
+  }) : create = create ?? http.Client.new;
   bool get router => routerKey?.trim().isNotEmpty == true;
   bool get voice => voiceKey?.trim().isNotEmpty == true;
 
@@ -69,7 +98,88 @@ class Providers {
     http.Client client,
     List<Json> messages,
     List<Json> tools,
+    ClaudeModel? model,
   ) async {
+    if (model != null) {
+      // Never mix router headers, base URLs, or request histories between
+      // providers. In particular, never redirect the x-api-key header.
+      final request =
+          http.Request('POST', Uri.https('api.anthropic.com', '/v1/messages'))
+            ..followRedirects = false
+            ..headers.addAll({
+              'x-api-key': anthropicKey!.trim(),
+              'anthropic-version': '2023-06-01',
+              'content-type': 'application/json',
+            })
+            ..bodyBytes = utf8.encode(
+              jsonEncode({
+                'model': model.id,
+                'max_tokens': 384,
+                'system': messages.first['content'],
+                'messages': messages.skip(1).toList(),
+                'tools': [
+                  for (final t in tools)
+                    {
+                      'name': t['function']['name'],
+                      'description': t['function']['description'],
+                      'input_schema': t['function']['parameters'],
+                    },
+                ],
+                'tool_choice': {
+                  'type': 'any',
+                  'disable_parallel_tool_use': true,
+                },
+              }),
+            );
+      final streamed = await client
+          .send(request)
+          .timeout(const Duration(seconds: 10));
+      if (streamed.statusCode != 200) {
+        throw FormatException(
+          'Claude unavailable (HTTP ${streamed.statusCode}).',
+        );
+      }
+      final bytes = BytesBuilder(copy: false);
+      await for (final part in streamed.stream) {
+        if (bytes.length + part.length > 65536) {
+          throw const FormatException('Claude response too large.');
+        }
+        bytes.add(part);
+      }
+      final decoded = jsonDecode(utf8.decode(bytes.takeBytes()));
+      if (decoded is! Json ||
+          decoded['model'] != model.id ||
+          decoded['stop_reason'] != 'tool_use' ||
+          decoded['content'] is! List) {
+        throw const FormatException('Claude did not complete a tool call.');
+      }
+      final calls = (decoded['content'] as List)
+          .whereType<Json>()
+          .where((b) => b['type'] == 'tool_use')
+          .toList();
+      if (calls.length != 1 ||
+          calls.single['input'] is! Json ||
+          !tools.any((t) => t['function']['name'] == calls.single['name'])) {
+        throw const FormatException(
+          'Claude returned an invalid tool selection.',
+        );
+      }
+      final call = calls.single;
+      final args = call['input'] as Json;
+      if (call['name'] == 'propose') {
+        if (args['teams'] is! List ||
+            (args['teams'] as List).any((n) => n is! int) ||
+            args['topic'] is! String ||
+            args['intent'] is! String) {
+          throw const FormatException(
+            'Claude returned incomplete proposal fields.',
+          );
+        }
+      } else if (args.isNotEmpty) {
+        throw const FormatException('Claude inspection takes no arguments.');
+      }
+      return {'name': call['name'], 'args': args};
+    }
     final response = await client
         .post(
           Uri.https('openrouter.ai', '/api/v1/chat/completions'),
@@ -149,7 +259,12 @@ class Providers {
     return options.values.single;
   }
 
-  Future<Json> _agent(http.Client client, Coach coach, String input) async {
+  Future<Json> _agent(
+    http.Client client,
+    Coach coach,
+    String input,
+    ClaudeModel? model,
+  ) async {
     final requestText = Coach.normalizeTeams(input);
     final messages = <Json>[
       {
@@ -159,21 +274,31 @@ class Providers {
       },
       {'role': 'user', 'content': requestText},
     ];
-    final first = await _call(client, messages, [
-      _tool(
-        'inspect_load',
-        'Inspect candidate recipients and unfinished tasks for lost or restored devices.',
-      ),
-      _tool(
-        'inspect_evidence',
-        'Inspect survey coverage, disputed readings and useful next observations.',
-      ),
-      _tool(
-        'inspect_votes',
-        'Compare votes and both clues for a class understanding check.',
-      ),
-    ]);
-    final tool = first['name'] as String;
+    final localInspection = model != null && !benchmarkTwoCalls;
+    final String tool;
+    if (localInspection) {
+      tool = switch (coach.interpret(input)['intent']) {
+        'recover' || 'restore' => 'inspect_load',
+        'checkpoint' => 'inspect_votes',
+        _ => 'inspect_evidence',
+      };
+    } else {
+      final first = await _call(client, messages, [
+        _tool(
+          'inspect_load',
+          'Inspect candidate recipients and unfinished tasks for lost or restored devices.',
+        ),
+        _tool(
+          'inspect_evidence',
+          'Inspect survey coverage, disputed readings and useful next observations.',
+        ),
+        _tool(
+          'inspect_votes',
+          'Compare votes and both clues for a class understanding check.',
+        ),
+      ], model);
+      tool = first['name'] as String;
+    }
     final result = coach.inspect(tool);
     final evidence = coach.inspect('inspect_evidence');
     final review = coach.inspect('inspect_votes');
@@ -215,25 +340,25 @@ class Providers {
           },
         },
       ),
-    ]);
+    ], model);
     final args = decision['args'] as Json;
     if (!choices.contains(args['intent']) ||
         args.keys.any((k) => !['intent', 'teams', 'topic'].contains(k))) {
-      throw const FormatException('OpenRouter proposal · unexpected action');
+      throw const FormatException('Model proposal · unexpected action');
     }
     final rawIds = args['teams'] ?? [];
     if (rawIds is! List || rawIds.any((n) => int.tryParse('$n') == null)) {
-      throw const FormatException('OpenRouter proposal · invalid team numbers');
+      throw const FormatException('Model proposal · invalid team numbers');
     }
     final ids = rawIds.map((v) => int.parse('$v')).toList();
     final numbers = Brief.parse(input, coach.size).failed;
     if (ids.any((id) => !numbers.contains(id)) ||
         ids.toSet().length != ids.length) {
-      throw const FormatException('OpenRouter proposal · team mismatch');
+      throw const FormatException('Model proposal · team mismatch');
     }
     if (['recover', 'restore'].contains(args['intent']) &&
         (tool != 'inspect_load' || ids.isEmpty)) {
-      throw const FormatException('OpenRouter proposal · team missing');
+      throw const FormatException('Model proposal · team missing');
     }
     return {
       ...coach.planProposal(
@@ -242,8 +367,9 @@ class Providers {
         ids,
         args['topic'] ?? 'auto',
       ),
-      'engine': 'OpenRouter · free',
+      'engine': model == null ? 'OpenRouter · free' : 'Claude ${model.label}',
       'inspection': tool,
+      if (localInspection) 'localInspection': true,
     };
   }
 
@@ -251,8 +377,12 @@ class Providers {
     Coach coach,
     String code,
     String input,
-    bool online,
-  ) async {
+    bool online, {
+    ClaudeModel? model,
+  }) async {
+    if (model != null && !online) {
+      throw const FormatException('Explicit online consent required.');
+    }
     final requested = coach.interpret(input);
     final ids = List<int>.from(requested['teams']);
     if (['recover', 'restore'].contains(requested['intent']) &&
@@ -261,29 +391,41 @@ class Providers {
         'Confirm a team from 1 to ${coach.size} before requesting a handoff.',
       );
     }
+    // Reject impossible recoveries and unavailable trials before spending.
+    if (model != null &&
+        const {'recover', 'restore', 'retry'}.contains(requested['intent'])) {
+      coach.plan(requested['intent'], ids, requested['topic']);
+    }
     String? reason;
     if (online) {
-      if (!router) {
-        reason = 'OpenRouter is not configured.';
-      } else if (!planning.begin(code)) {
-        reason = 'Free planning limit reached or another request is running.';
+      final quota = limit ?? (model == null ? planning : paid);
+      final provider = model == null ? 'OpenRouter' : 'Claude';
+      if (!(model == null ? router : claude)) {
+        reason = '$provider is not configured.';
+      } else if (!quota.begin(code)) {
+        reason = '$provider limit reached or another request is running.';
       } else {
-        final client = create();
+        http.Client? client;
         try {
+          client = create();
           return await _agent(
             client,
             coach,
             input,
+            model,
           ).timeout(const Duration(seconds: 18));
         } on FormatException catch (e) {
-          reason = e.message.startsWith('OpenRouter ')
+          // Never surface a provider body, model-authored text or HTTP headers.
+          reason =
+              e.message.startsWith('$provider unavailable (HTTP ') ||
+                  e.message.startsWith('Model proposal ·')
               ? e.message
-              : 'The model proposal did not pass the classroom checks.';
+              : '$provider did not return a valid classroom action.';
         } catch (_) {
-          reason = 'The free model did not return a usable plan in time.';
+          reason = '$provider could not complete the plan in time.';
         } finally {
-          client.close();
-          planning.finish(code);
+          client?.close();
+          quota.finish(code);
         }
       }
     }

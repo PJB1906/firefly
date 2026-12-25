@@ -27,7 +27,10 @@ class _DirectorDeskState extends State<DirectorDesk>
   late final keyToken = app.room['key'] as String;
   bool get hasVoice => app.room['providers']?['voice'] == true;
   bool get hasModel => app.room['providers']?['router'] == true;
-  bool free = false, recording = false, stopping = false;
+  bool get hasClaude => app.room['providers']?['claude'] == true;
+  String provider = 'local';
+  bool get free => provider == 'free';
+  bool recording = false, stopping = false;
   late String language = app.hindi ? 'hi' : 'both';
   String? heard;
   int get count => app.room['teams'];
@@ -173,17 +176,21 @@ class _DirectorDeskState extends State<DirectorDesk>
         approvalStamp(current),
       ].join('|'),
       'transcribe' => '$language:${base64Encode(clip!)}',
-      _ => '${free ? 'free' : 'local'}:$text',
+      _ => '$provider:$text',
     };
     setState(() {
       busy = switch (name) {
         'approve' => 'Checking the current room',
         'transcribe' => 'Gnani is listening to your clip',
-        _ =>
-          free
-              ? 'Inspecting the room with OpenRouter'
-              : 'Comparing observations',
+        _ => switch (provider) {
+          'local' => 'Comparing observations',
+          'free' => 'Inspecting the room with OpenRouter',
+          _ => 'Inspecting the room with Claude',
+        },
       };
+      if (name == 'consult' && (provider == 'haiku' || provider == 'sonnet')) {
+        provider = 'local';
+      }
       error = null;
     });
     try {
@@ -433,7 +440,16 @@ class _DirectorDeskState extends State<DirectorDesk>
                         'en': 'English',
                       }.entries)
                         ChoiceChip(
-                          label: Text(option.value),
+                          label: Text(
+                            option.value,
+                            style: face(
+                              13,
+                              color: provider == option.key ? ink : paper,
+                              weight: 650,
+                            ),
+                          ),
+                          selectedColor: ice,
+                          checkmarkColor: ink,
                           selected: language == option.key,
                           onSelected: (_) =>
                               setState(() => language = option.key),
@@ -460,12 +476,43 @@ class _DirectorDeskState extends State<DirectorDesk>
                     ActionChip(label: Text(s), onPressed: () => edit(s)),
                 ]),
                 gap,
-                if (hasModel) ...[
+                if (hasClaude) ...[
+                  tag('Review with', color: ice),
+                  small,
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 5,
+                    children: [
+                      for (final option in {
+                        'local': 'Built-in',
+                        if (hasModel) 'free': 'OpenRouter · free',
+                        'haiku': 'Haiku 4.5',
+                        'sonnet': 'Sonnet 4.6',
+                      }.entries)
+                        ChoiceChip(
+                          label: Text(option.value),
+                          selected: provider == option.key,
+                          onSelected: (_) =>
+                              setState(() => provider = option.key),
+                        ),
+                    ],
+                  ),
+                  small,
+                  copy(switch (provider) {
+                    'local' => 'No external model request.',
+                    'free' =>
+                      'Sends this instruction and limited class statistics to OpenRouter.',
+                    _ =>
+                      'One paid request per review. The next review defaults to Built-in. Only your text and limited class statistics are sent to Claude. Leave out private details.',
+                  }, size: 13),
+                  gap,
+                ] else if (hasModel) ...[
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: copy('Use OpenRouter · free models', color: paper),
                     value: free,
-                    onChanged: (v) => setState(() => free = v),
+                    onChanged: (v) =>
+                        setState(() => provider = v ? 'free' : 'local'),
                   ),
                   copy(
                     free
@@ -479,7 +526,11 @@ class _DirectorDeskState extends State<DirectorDesk>
                   gap,
                 ],
                 action(
-                  'Review plan',
+                  switch (provider) {
+                    'haiku' => 'Review with Haiku · 1 paid call',
+                    'sonnet' => 'Review with Sonnet · 1 paid call',
+                    _ => 'Review plan',
+                  },
                   unclear ? null : () => request('consult'),
                   icon: Icons.auto_awesome_outlined,
                   wide: true,
