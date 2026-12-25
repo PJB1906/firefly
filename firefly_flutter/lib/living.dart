@@ -309,6 +309,8 @@ class _Pilot extends State<Pilot> {
             '${result["title"]} · ${result["strategy"] ?? "review"} · ${(result["moves"] as List? ?? []).map((m) => "T${m['id']} → T${m['owner']}").join(", ")}',
           );
         }
+      } on FormatException catch (e) {
+        if (mounted && stamp == epoch) error = e.message;
       } catch (_) {
         if (mounted && stamp == epoch) {
           error = 'Planner unavailable. Retry or switch to built-in.';
@@ -413,28 +415,24 @@ class _Pilot extends State<Pilot> {
       ),
     );
     if (value == null || !mounted) return;
-    final line = value.toLowerCase();
-    final protected = RegExp(
-      r'(?:protect|spare|avoid)\s+(?:team\s*)?(\d+)',
-    ).firstMatch(line);
-    final mins = RegExp(r'(\d+)\s*min').firstMatch(line);
-    final failed = RegExp(
-      r'teams?\s+([\d, &]+(?:and\s+\d+)?)\s*(?:are |is )?(?:offline|down|lost)',
-    ).firstMatch(line);
-    if (failed == null && protected == null && mins == null) {
-      notice('Use team numbers, offline, protect and minutes.');
+    final settings = Brief.parse(value, a.room['teams']);
+    if (settings.clarification != null) {
+      notice(settings.clarification!);
       return;
     }
-    final group = failed == null
-        ? {...flagged}
-        : RegExp(r'\d+')
-              .allMatches(failed[1]!)
-              .map((m) => int.tryParse(m[0]!) ?? -1)
-              .toSet();
-    final avoid = protected == null
-        ? a.room['support'] ?? 0
-        : int.tryParse(protected[1]!) ?? -1;
-    final duration = mins == null ? -1 : 60 * (int.tryParse(mins[1]!) ?? -1);
+    final offline = Brief.failure.hasMatch(value.toLowerCase());
+    if (!offline && settings.protect == null && settings.seconds == null) {
+      notice('Name a failed phone, a team to protect or a deadline.');
+      return;
+    }
+    final group = offline ? settings.failed.toSet() : {...flagged};
+    final avoid = settings.protect ?? a.room['support'] ?? 0;
+    if (group.contains(avoid)) {
+      notice('The protected team cannot be flagged.');
+      return;
+    }
+    final duration = settings.seconds ?? -1;
+    final revision = a.room['rev'];
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -455,6 +453,10 @@ class _Pilot extends State<Pilot> {
       ),
     );
     if (mounted && yes == true) {
+      if (revision != a.room["rev"]) {
+        notice("The room changed. Review the constraints again.");
+        return;
+      }
       control(failed: group, protect: avoid, duration: duration);
     }
   }
@@ -472,171 +474,263 @@ class _Pilot extends State<Pilot> {
               t['status'] == 'waiting',
         )
         .firstOrNull;
-    return box(
+    final judge = r['goal'] == 'Judge Blackout';
+    final moves = (p?['moves'] as List? ?? []).cast<Json>();
+    final card = box(
       stack([
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: title('Autopilot', size: 23),
-          subtitle: copy('Watch signals and replan · teacher approves'),
-          value: enabled,
-          onChanged: (v) => control(active: v),
+        if (judge)
+          Challenge(a)
+        else ...[
+          tag('Team network'),
+          copy('Failed phones in coral, protected teams in violet.', size: 13),
+        ],
+        TransferMap(r, p, a.signalUnknown ? <int>{} : a.quiet.toSet()),
+        if (r['support'] != 0)
+          copy('Protected · Team ${r["support"]}', color: lilac, size: 13),
+      ]),
+      pad: 14,
+    );
+    final advice = box(
+      stack([
+        Row(
+          children: [
+            Expanded(child: tag('Flight Director 4.0', color: mint)),
+            copy('Autopilot', size: 13),
+            Switch(
+              value: enabled,
+              onChanged: (v) => control(active: v),
+            ),
+          ],
         ),
-        if (enabled) ...[
-          tag('Goal · protect readings & finish before the bell'),
-          if (p != null && (p['moves'] as List? ?? []).isNotEmpty)
-            actions([
-              TextButton(
-                onPressed: () => control(protect: p['moves'][0]['owner']),
-                child: Text("Protect Team ${p['moves'][0]['owner']} · replan"),
-              ),
-              TextButton(
-                onPressed: () => control(failed: {}, protect: 0),
-                child: const Text('Clear phone flags'),
-              ),
-            ]),
-          TextButton(
-            onPressed: brief,
-            child: const Text('Set multiple constraints'),
-          ),
-          if (r['providers']?['router'] == true)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: copy('Use free OpenRouter', color: paper),
-              value: model,
-              onChanged: (v) => setState(() {
-                model = v;
-                update();
-              }),
-            ),
+        if (!enabled)
           copy(
-            'Joined · ${joined.isEmpty ? "waiting for phones" : joined.join(", ")}',
+            'Turn on Autopilot to watch for signal loss and compare transfer routes.',
           ),
-          ExpansionTile(
-            title: copy(
-              'Protect a team from extra work · ${r["support"] == 0 ? "none" : r["support"]}',
-            ),
-            children: [
-              Wrap(
-                children: [
-                  for (int i = 0; i <= r['teams']; i++)
-                    TextButton(
-                      onPressed: () => a.send('support', i),
-                      child: Text(i == 0 ? 'Clear' : 'Team $i'),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          copy('Flag a device after checking with the team. Unflag to cancel.'),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (int i = 1; i <= r['teams']; i++)
-                FilterChip(
-                  label: Text('T$i'),
-                  selected: flagged.contains(i),
-                  onSelected: (_) => control(flag: i),
-                ),
-            ],
-          ),
-          actions([
-            for (final n in [180, 60])
-              TextButton(
-                onPressed: () => control(duration: n),
-                child: Text('Set ${n ~/ 60} min'),
-              ),
-          ]),
+        if (enabled) ...[
           if (until != null)
             copy('$seconds s left · teacher clock', color: gold),
-          if (open.isEmpty)
-            title('All readings verified', size: 20)
-          else ...[
-            tag('Strategy comparison'),
-            copy(
-              '${disputed ? "◆" : "·"} Repeat · ${disputed ? "invalid evidence needs a fresh trial" : "no disputed readings"}',
+          if (working) ...[
+            const LinearProgressIndicator(),
+            small,
+            copy('Inspecting devices and testing transfer routes…'),
+          ],
+          if (error != null)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  seen = '';
+                  update();
+                });
+              },
+              child: Text('$error Retry'),
             ),
-            copy(
-              '${!disputed && missing.isNotEmpty ? "◆" : "·"} Reassign · ${missing.length} blocked teams',
-            ),
-            copy(
-              '${!disputed && missing.isEmpty ? "◆" : "·"} ${urgent ? "Prioritise" : "Observe"} · ${urgent ? "find the most useful missing clue" : "keep assignments while signals are stable"}',
+          if (!working && error == null && p == null) ...[
+            title(
+              open.isEmpty
+                  ? 'All readings verified'
+                  : away.isNotEmpty
+                  ? 'Watching replacement labs'
+                  : 'Waiting for a signal',
+              size: 23,
             ),
             small,
-            if (working) const LinearProgressIndicator(),
-            if (error != null)
-              TextButton(
-                onPressed: () => setState(() {
-                  seen = "";
-                  update();
-                }),
-                child: Text('$error Retry'),
-              ),
-            if (p != null) ...[
-              tag(p['engine'] ?? 'Director', color: mint),
-              title(p['title'], size: 21),
-              compareRoutes(p),
-              if (p['fallback'] != null) copy(p['fallback'], color: gold),
-              for (final step in p['steps']) copy(step, color: paper),
-              if (p['why'] != null) copy(p['why']),
-              if (p['button'] != null)
-                action(
-                  p['button'],
-                  a.busy
-                      ? null
-                      : () async {
-                          if ((p['moves'] as List? ?? []).any(
-                            (m) => !joined.contains(m['owner'].toString()),
-                          )) {
-                            final ok = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Confirm offline access'),
-                                content: const Text(
-                                  'Can every unjoined recipient use the offline lab and scan a new assignment?',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c, false),
-                                    child: const Text('Wait'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(c, true),
-                                    child: const Text('Confirm QR access'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (ok != true || !mounted) return;
-                          }
-                          if (p != plan || p['rev'] != r['rev']) return;
-                          await a.send(
-                            'approve',
-                            "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
-                          );
-                        },
-                ),
-            ],
+            copy(
+              open.isEmpty
+                  ? r['objective'] ?? 'Review team predictions'
+                  : away.isNotEmpty
+                  ? '${r["impact"]?["recovered"] ?? 0} recovered. Send the reassigned readings to verify the transfer.'
+                  : judge
+                  ? 'Choose two phones on the map panel or set a constraint below.'
+                  : 'The Director proposes a plan when a device stops responding.',
+            ),
+            if (log.isNotEmpty) copy(log.first, color: mint, size: 13),
           ],
+          if (p != null) ...[
+            title(p['title'], size: 23),
+            small,
+            copy(p['engine'] ?? 'Built-in planner', size: 13, color: mint),
+            if (p['fallback'] != null)
+              copy(p['fallback'], color: gold, size: 13),
+            for (final m in moves)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: copy(
+                  'Lab ${m["id"]}   →   Team ${m["owner"]}   ·   ${joined.contains(m["owner"].toString()) ? "joined" : "QR needed"}',
+                  color: paper,
+                  size: 16,
+                ),
+              ),
+            if (moves.isEmpty)
+              for (final step in p['steps']) copy(step),
+            if (p['rationale'] != null) copy(p['rationale'], size: 13),
+            if (moves.isNotEmpty)
+              actions([
+                TextButton(
+                  onPressed: () => control(protect: moves.first['owner']),
+                  child: Text('Protect Team ${moves.first["owner"]} · replan'),
+                ),
+                TextButton(
+                  onPressed: () => control(failed: {}, protect: 0),
+                  child: const Text('Clear phone flags'),
+                ),
+              ]),
+            if (p['button'] != null)
+              action(
+                p['button'],
+                a.busy
+                    ? null
+                    : () async {
+                        if ((p['moves'] as List? ?? []).any(
+                          (m) => !joined.contains(m['owner'].toString()),
+                        )) {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (c) => AlertDialog(
+                              title: const Text('Confirm offline access'),
+                              content: const Text(
+                                'Can every unjoined recipient use the offline lab and scan a new assignment?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, false),
+                                  child: const Text('Wait'),
+                                ),
+                                TextButton(
+                                  onPressed: () => Navigator.pop(c, true),
+                                  child: const Text('Confirm QR access'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok != true || !mounted) return;
+                        }
+                        if (p != plan || p['rev'] != r['rev']) return;
+                        await a.send(
+                          'approve',
+                          "${p['rev']}|${p['intent']}|${p['topic']}|${p['teams'].join(',')}|${approvalStamp(p)}",
+                        );
+                      },
+              ),
+
+            if (p['options'] != null)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                dense: true,
+                title: copy('Compare routes & what if?', color: gold, size: 14),
+                children: [routes(p)],
+              ),
+            tracePanel(p),
+          ],
+          actions([
+            TextButton(
+              onPressed: brief,
+              child: const Text('Set multiple constraints'),
+            ),
+            if (disputed) copy('Repeat disputed trial', size: 13),
+          ]),
           if (log.isNotEmpty)
             ExpansionTile(
-              title: copy('Replanning history'),
-              children: [for (final s in log) copy(s)],
+              tilePadding: EdgeInsets.zero,
+              dense: true,
+              title: copy('Replanning history', size: 14),
+              children: [for (final s in log) copy(s, size: 13)],
             ),
         ],
-        if (['Hybrid Blackout', 'Judge Blackout'].contains(r['goal']) &&
-            virtual != null) ...[
-          small,
-          copy(
-            'Hybrid · unjoined teams only. A simulated result counts toward the class evidence.',
-            color: gold,
-          ),
-          action('Simulate team ${virtual["owner"]}', () {
+      ]),
+      pad: 16,
+      border: mint.withValues(alpha: .32),
+    );
+    return stack([
+      if (judge || enabled)
+        LayoutBuilder(
+          builder: (ctx, c) => c.maxWidth >= 850
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: card),
+                    space,
+                    Expanded(child: advice),
+                  ],
+                )
+              : stack([card, small, advice], align: CrossAxisAlignment.stretch),
+        )
+      else
+        advice,
+      if (enabled)
+        ExpansionTile(
+          title: copy('Devices, model & time limit', size: 14),
+          tilePadding: EdgeInsets.zero,
+          children: [
+            if (r['providers']?['router'] == true)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: copy('Use free OpenRouter', color: paper),
+                value: model,
+                onChanged: (v) => setState(() {
+                  model = v;
+                  update();
+                }),
+              ),
+            copy(
+              'Joined · ${joined.isEmpty ? "waiting for phones" : joined.join(", ")}',
+            ),
+            ExpansionTile(
+              title: copy(
+                'Protect a team from extra work · ${r["support"] == 0 ? "none" : r["support"]}',
+              ),
+              children: [
+                Wrap(
+                  children: [
+                    for (int i = 0; i <= r['teams']; i++)
+                      TextButton(
+                        onPressed: () => a.send('support', i),
+                        child: Text(i == 0 ? 'Clear' : 'Team $i'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            copy(
+              'Flag a device after checking with the team. Unflag to cancel.',
+            ),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (int i = 1; i <= r['teams']; i++)
+                  FilterChip(
+                    label: Text('T$i'),
+                    selected: flagged.contains(i),
+                    onSelected: (_) => control(flag: i),
+                  ),
+              ],
+            ),
+            actions([
+              for (final n in [180, 60])
+                TextButton(
+                  onPressed: () => control(duration: n),
+                  child: Text('Set ${n ~/ 60} min'),
+                ),
+            ]),
+            if (until != null)
+              copy('$seconds s left · teacher clock', color: gold),
+          ],
+        ),
+      if (['Hybrid Blackout', 'Judge Blackout'].contains(r['goal']) &&
+          virtual != null) ...[
+        small,
+        copy(
+          'Hybrid · unjoined teams only. A simulated result counts toward the class evidence.',
+          color: gold,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: action('Simulate team ${virtual["owner"]}', () {
             final j = Packet.decode(virtual['ticket']);
             a.send('report', Packet.report(j, j['signal'], [0, 0, 0, 0]));
           }, secondary: true),
-        ],
-      ]),
-    );
+        ),
+      ],
+    ], align: CrossAxisAlignment.stretch);
   }
 }
 

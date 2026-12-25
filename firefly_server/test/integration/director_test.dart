@@ -255,6 +255,48 @@ void main() {
     }
 
     test(
+      'A compound instruction protects a recipient and simulates shocks without mutating the room',
+      () async {
+        final h = await launch();
+        final p = await cmd(
+          h,
+          'consult',
+          'local:Team two has lost its phone. Team six is already struggling, and we have less than a minute left. Make sure everyone still gets to answer.',
+        );
+        expect(p['teams'], [2]);
+        expect(p['constraint'], '6~59');
+        expect(p['scenarios'], hasLength(4));
+        expect(p['trace'], isNotEmpty);
+        expect(p['moves'].single['owner'], isNot(6));
+        expect((await cmd(h, 'snapshot', ''))['support'], 0);
+        final result = await cmd(
+          h,
+          'approve',
+          '${approval(p)}|${approvalStamp(p)}',
+        );
+        expect(result['support'], 6);
+        expect(result['deadline'], greaterThan(0));
+        expect(result['away'], [2]);
+        expect(result['alternatives'].last['scenarios'], hasLength(4));
+        expect(result['impact']['recovered'], 0);
+        final t = result['tasks'][1];
+        final next = await cmd(h, 'report', report(t));
+        expect(next['impact']['recovered'], 1);
+      },
+    );
+    test('Ambiguous instructions never issue a transfer', () async {
+      final h = await launch();
+      for (final q in [
+        'Team two or three offline',
+        'टीम दो का फोन बंद नहीं है',
+        'Team 3 offline. Protect team 3.',
+      ]) {
+        expect((await cmd(h, 'consult', 'local:$q'))['error'], isNotNull);
+      }
+      expect((await cmd(h, 'snapshot', ''))['away'], isEmpty);
+    });
+
+    test(
       'Ten distinct field investigations require all reports and the right team',
       () async {
         final h =

@@ -10,7 +10,9 @@
   <link rel="preload" href="main.dart.js" fetchpriority="high" as="script">
   <link rel="preconnect" href="https://firefly-lab.api.serverpod.space" crossorigin>
   <link rel="preload" as="fetch" href="assets/assets/config.json" crossorigin>
-  <link rel="manifest" href="manifest.json">
+  <link rel="modulepreload" href="canvaskit/chromium/canvaskit.js">
+  <link rel="preload" href="canvaskit/chromium/canvaskit.wasm" as="fetch" crossorigin>
+  <link rel="manifest"  href="manifest.json">
   <link rel="icon" href="favicon.png">
   <title>Firefly · Mystery Planet</title>
   <style>
@@ -41,13 +43,18 @@
   </div>
 </main>
 <script>
+  window.saveFlightSummary=text=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    a.download='Firefly-Class-Report.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+  };
   const mode=new URLSearchParams(location.search).get('demo');
   if(location.search)document.querySelector('#route').hidden=true;
   if(mode==='judge'){
     document.querySelector('#start h1').textContent='Rescue a classroom';
     document.querySelector('#brief').textContent='One phone has failed. Choose your setup while the room loads.';
     document.querySelector('#route').hidden=false;
-    document.querySelector('#route').innerHTML='<a href="?demo=challenge">Judge’s Challenge</a><a href="?demo=1">One screen</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
+    document.querySelector('#route').innerHTML='<a href="?demo=challenge">Free play</a><a href="?demo=1">Guided rescue</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
   }
   if(['live','water','hybrid'].includes(mode)){
     document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];

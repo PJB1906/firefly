@@ -237,6 +237,8 @@ class _DirectorDeskState extends State<DirectorDesk>
       title(p['title'], size: 28),
       small,
       copy(p['diagnosis']),
+      if (p['options'] != null) routes(p),
+      tracePanel(p),
       gap,
       for (final (i, line) in changes.indexed)
         Padding(

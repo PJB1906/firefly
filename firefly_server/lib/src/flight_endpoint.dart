@@ -10,6 +10,39 @@ import 'package:firefly_core/fieldwork.dart';
 import 'director/providers.dart';
 
 class FlightEndpoint extends Endpoint {
+  void _scenarios(Json proposal, Json policy) {
+    if (proposal['intent'] == 'recover' &&
+        (proposal['moves'] as List).isNotEmpty) {
+      final first = proposal['moves'].first['owner'];
+      for (final urgent in [false, true]) {
+        final sample = Coach({
+          ...policy,
+          if (!urgent) 'flags': [...?policy['flags'] as List?, first],
+          if (urgent) 'deadline': DateTime.now().millisecondsSinceEpoch + 45000,
+        });
+        String detail;
+        try {
+          final ids = List<int>.from(proposal['teams']);
+          final p = sample.plan('recover', [
+            ...ids,
+            if (!urgent) first,
+          ], 'auto');
+          final choice = (p['options'] as List).firstWhere(
+            (o) => o['name'] == p['strategy'],
+          );
+          detail =
+              '${(p["moves"] as List).map((m) => "L${m["id"]} → T${m["owner"]}").join("   ")} · ${choice["peak"]} peak jobs · ${choice["qr"]} QR';
+        } on FormatException {
+          detail = 'No eligible device. Wait for a connection.';
+        }
+        proposal['scenarios'].add({
+          'name': urgent ? '45 seconds left' : 'T$first also fails',
+          'detail': detail,
+        });
+      }
+    }
+  }
+
   Providers _services(Session session) => Providers(
     routerKey: session.serverpod.getPassword('openRouterKey'),
     voiceKey: session.serverpod.getPassword('gnaniKey'),
@@ -184,13 +217,49 @@ class FlightEndpoint extends Endpoint {
         }
         final input = payload.substring(payload.indexOf(':') + 1).trim();
         if (input.isEmpty) return _error('Describe the classroom issue.');
+        final brief = Brief.parse(input, data['teams']);
+        if (brief.clarification != null) return _error(brief.clarification!);
+        final structured =
+            Brief.failure.hasMatch(input.toLowerCase()) &&
+            (brief.protect != null || brief.seconds != null);
+        final policy = <String, dynamic>{
+          ...data,
+          if (structured && brief.protect != null) 'support': brief.protect,
+          if (structured && brief.seconds != null)
+            'deadline':
+                DateTime.now().millisecondsSinceEpoch + brief.seconds! * 1000,
+        };
+        final agent = Coach(policy);
         final proposal = await services.consult(
-          Coach(data),
+          agent,
           code,
           input,
           payload.startsWith('free:'),
         );
-        return jsonEncode({...proposal, 'rev': room.revision});
+        if (structured && proposal['intent'] == 'recover') {
+          proposal['constraint'] =
+              '${brief.protect ?? -1}~${brief.seconds ?? -1}';
+          (proposal['steps'] as List).insert(
+            0,
+            [
+              if (brief.protect != null) 'Protect Team ${brief.protect}',
+              if (brief.seconds != null)
+                'Start ${brief.seconds}s clock on approval',
+            ].join(' · '),
+          );
+        }
+        final trace = <String>[
+          'Evidence · ${agent.evidence.accepted.length} verified, ${agent.pending.length} open',
+          'Participation · ${agent.votes.length} votes, ${agent.clockErrors} timing and ${agent.moonErrors} sky conflicts',
+          if (proposal['inspection'] != null)
+            'Model requested ${proposal["inspection"]}',
+          if (proposal['options'] != null)
+            'Simulated ${proposal["options"].length} strategies against live availability',
+          if (proposal['button'] != null)
+            'Approval required · verify against revision ${room.revision}',
+        ];
+        _scenarios(proposal, policy);
+        return jsonEncode({...proposal, 'trace': trace, 'rev': room.revision});
       } on FormatException catch (e) {
         return _error(e.message);
       }
@@ -559,14 +628,38 @@ class FlightEndpoint extends Endpoint {
             int.tryParse(fields[0]) != room.revision) {
           return 'The room changed. Review a fresh plan before approving.';
         }
-        final coach = Coach(data);
+        final stamp = fields.length == 5 ? fields.last.split('~') : <String>[];
+        final constraints = <String, dynamic>{};
+        if (stamp.length > 1) {
+          if (stamp.length != 3 || fields[1] != 'recover') {
+            return 'Check constraints.';
+          }
+          final protect = int.parse(stamp[1]), seconds = int.parse(stamp[2]);
+          if (protect < -1 ||
+              protect == 0 ||
+              protect > tasks.length ||
+              seconds < -1 ||
+              seconds == 0 ||
+              seconds > 3600) {
+            return 'Check constraints.';
+          }
+          if (protect > 0) constraints['support'] = protect;
+          if (seconds > 0) {
+            constraints['deadline'] =
+                DateTime.now().millisecondsSinceEpoch + seconds * 1000;
+          }
+        }
+        final coach = Coach({...data, ...constraints});
         final ids = fields[3].isEmpty
             ? <int>[]
             : fields[3].split(',').map(int.parse).toList();
         final plan = coach.plan(fields[1], ids, fields[2]);
+        if (stamp.length == 3) plan['constraint'] = '${stamp[1]}~${stamp[2]}';
         if (fields.length == 5 && fields[4] != approvalStamp(plan)) {
           return 'Availability or strategy changed. Review the new recipients.';
         }
+        data.addAll(constraints);
+        _scenarios(plan, data);
         coach.apply(data, plan);
         data['_event'] =
             'Approved · ${plan["title"]} · ${plan["strategy"] ?? plan["intent"]}';
@@ -589,6 +682,15 @@ class FlightEndpoint extends Endpoint {
         final guess = int.tryParse(fields.first);
         if (guess == null || guess < 0 || guess > 3) return 'Choose a planet.';
         if (needOverride) data['early'] = true;
+        if (data['solo'] != true) {
+          final skipped = Learning(
+            data,
+          ).instructions(0).where((m) => m['state'] != 'verified').length;
+          data['skipped'] = skipped;
+          if (skipped > 0) {
+            data['_event'] = 'Revealed · $skipped comparisons unfinished';
+          }
+        }
         data['claim'] = guess;
         return null;
       }
@@ -851,6 +953,15 @@ class FlightEndpoint extends Endpoint {
               }
             }
             final loop = Learning(data);
+            final conflicts = <String>{
+              ...List<String>.from(data['conflicts'] ?? []),
+            };
+            for (final m in loop.instructions(0)) {
+              if (m['state'] == 'review') {
+                conflicts.add('${m["id"]}');
+              }
+            }
+            data['conflicts'] = conflicts.toList();
             final stage = loop.summary;
             if (stage != before['objective']) {
               data['objective'] = stage;
@@ -975,6 +1086,29 @@ class FlightEndpoint extends Endpoint {
       'lit': Participation(data).lit.toList()..sort(),
       if (role == 0) ...{
         'events': data['events'] ?? [],
+        'skipped': data['skipped'] ?? 0,
+        'impact': {
+          'verified': Learning(
+            data,
+          ).instructions(0).where((m) => m['state'] == 'verified').length,
+          'recovered': (data['reassigned'] as List? ?? [])
+              .where((i) => data['tasks'][i - 1]['status'] == 'accepted')
+              .length,
+          'affected': (data['reassigned'] as List? ?? []).length,
+          'corrected': (data['conflicts'] as List? ?? [])
+              .where(
+                (id) =>
+                    data['votes'][id] != null &&
+                    Learning(data).matches(data['votes'][id]),
+              )
+              .length,
+          'review': Learning(
+            data,
+          ).instructions(0).where((m) => m['state'] == 'review').length,
+          'helped': (data['tries'] as Json? ?? {}).values
+              .where((n) => n > 1)
+              .length,
+        },
         'flags': data['flags'] ?? [],
         'pilot': data['pilot'] ?? false,
         'deadline': data['deadline'] ?? 0,

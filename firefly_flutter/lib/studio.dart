@@ -19,33 +19,33 @@ class JudgeEntry extends StatelessWidget {
       gap,
       box(
         stack([
-          tag('01    /    JUDGE’S CHALLENGE'),
-          title('Break my classroom', size: 25),
+          tag('01    /    One screen'),
+          small,
+          title('Play both sides', size: 25),
           small,
           copy(
-            'Choose a failure in a six-team room. Invite a phone or simulate a reading. Change the rules before you approve.',
+            'Keep the first reading, recover the missing experiment, then help both teams solve a new case.',
+          ),
+          small,
+          action(
+            'Start guided challenge',
+            () => a.go('showcase'),
+            icon: Icons.play_arrow_rounded,
+          ),
+          const Divider(color: line, height: 25),
+          tag('Free play    /    Six teams'),
+          small,
+          title('Break my classroom', size: 23),
+          small,
+          copy(
+            'Choose the failures. Protect a busy team. See how the Director changes the plan.',
           ),
           small,
           action(
             'Launch challenge',
             () => a.mission('challenge'),
-            wide: true,
+            secondary: true,
             icon: Icons.bolt,
-          ),
-          const Divider(color: line),
-          tag('ONE SCREEN'),
-          small,
-          title('Play both sides', size: 26),
-          small,
-          copy(
-            'Run the timer, interrupt the survey and approve a transfer. Then make a prediction together.',
-          ),
-          gap,
-          action(
-            'Start guided challenge',
-            () => a.go('showcase'),
-            icon: Icons.play_arrow_rounded,
-            wide: true,
           ),
         ]),
       ),
@@ -61,7 +61,7 @@ class JudgeEntry extends StatelessWidget {
           ),
           gap,
           actions([
-            action('Host live', () => a.mission('live')),
+            action('Host live', () => a.mission('live'), secondary: true),
             action('Join a team', () => a.go('join'), secondary: true),
           ]),
         ]),
@@ -263,6 +263,7 @@ Widget timeline(Flight a) {
           },
           label: const Text('Copy anonymous summary'),
         ),
+        Impact(a.room),
         for (final item in (a.room['alternatives'] as List? ?? []).reversed)
           WhatIf(item),
         for (final e in events.reversed)
@@ -313,21 +314,3 @@ class Theatre extends ConsumerWidget {
     );
   }
 }
-
-Widget compareRoutes(Json p) => stack([
-  if (p['strategy'] != null) copy('Selected · ${p["strategy"]}', color: mint),
-  for (final o in p['options'] ?? [])
-    Padding(
-      padding: const EdgeInsets.only(top: 7),
-      child: copy(
-        '${o["name"]} → ${o["owners"].map((i) => "T$i").join(" / ")}  ·  peak ${o["peak"]} jobs  ·  ${o["qr"]} QR  ·  ${o["switches"]} instrument changes',
-        size: 13,
-      ),
-    ),
-  if ((p['options'] ?? []).isNotEmpty)
-    copy(
-      'A QR recipient needs a teacher to confirm access before approval.',
-      color: gold,
-      size: 13,
-    ),
-]);

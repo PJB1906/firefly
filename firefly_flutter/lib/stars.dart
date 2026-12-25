@@ -34,7 +34,7 @@ class FinalConstellation extends StatelessWidget {
         chip(
           round.ready ? Icons.check_circle_outline : Icons.bubble_chart_rounded,
           round.ready
-              ? 'Class ready'
+              ? 'All votes received'
               : 'Waiting for ${round.missing.join(', ')}',
           round.ready ? mint : ice,
         ),

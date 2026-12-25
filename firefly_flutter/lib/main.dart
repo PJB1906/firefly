@@ -18,9 +18,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:firefly_core/fieldwork.dart';
 import 'client.dart';
 import 'link.dart';
+import 'export_native.dart' if (dart.library.js_interop) 'export_web.dart';
 
 part 'controller.dart';
 part 'living.dart';
+part 'command.dart';
 part 'studio.dart';
 part 'rescue.dart';
 part 'blackout.dart';
@@ -62,6 +64,28 @@ class Firefly extends ConsumerWidget {
       scaffoldMessengerKey: messenger,
       theme: ThemeData(
         brightness: Brightness.dark,
+        dividerColor: line,
+        expansionTileTheme: const ExpansionTileThemeData(
+          shape: Border(),
+          collapsedShape: Border(),
+          iconColor: ice,
+          collapsedIconColor: muted,
+          childrenPadding: EdgeInsets.only(bottom: 8),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: TextButton.styleFrom(
+            textStyle: face(13, weight: 650),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(38, 34),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          side: const BorderSide(color: line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          labelStyle: face(13),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+        ),
+
         fontFamily: 'DM Sans',
         fontFamilyFallback: const ['Hindi'],
         scaffoldBackgroundColor: ink,

@@ -175,6 +175,15 @@ class Providers {
     ]);
     final tool = first['name'] as String;
     final result = coach.inspect(tool);
+    final evidence = coach.inspect('inspect_evidence');
+    final review = coach.inspect('inspect_votes');
+    final targets = Brief.parse(input, coach.size).failed;
+    final simulation =
+        tool == 'inspect_load' &&
+            targets.isNotEmpty &&
+            coach.interpret(input)['intent'] == 'recover'
+        ? coach.plan('recover', targets, 'auto')['options']
+        : null;
     // Free routing can switch providers. Use an independent request with
     // a minimal observation instead of replaying provider-specific tool IDs.
     final choices = switch (tool) {
@@ -186,7 +195,7 @@ class Providers {
       <String, dynamic>{
         'role': 'system',
         'content':
-            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. For a question about moons or the sky use orbit. For a question about mass, swings or timing use gravity. Otherwise use auto. No team numbers means an empty list. Classroom inspection ($tool) = ${jsonEncode(result)}',
+            'You propose one classroom intervention. Only include the affected team numbers explicitly named in the teacher request. Never list potential recipients. A lost or dead phone means recover. For a returned phone choose restore. A quiz means checkpoint. For a question about moons or the sky use orbit. For a question about mass, swings or timing use gravity. Otherwise use auto. No team numbers means an empty list. Protected teams are never lost teams. Classroom inspection ($tool) = ${jsonEncode(result)}. Evidence ${jsonEncode(evidence)}. Vote summary ${jsonEncode(review)}. Candidate allocations ${jsonEncode(simulation)}.',
       },
       <String, dynamic>{'role': 'user', 'content': requestText},
     ];
@@ -217,7 +226,7 @@ class Providers {
       throw const FormatException('OpenRouter proposal · invalid team numbers');
     }
     final ids = rawIds.map((v) => int.parse('$v')).toList();
-    final numbers = Coach.numbers(input);
+    final numbers = Brief.parse(input, coach.size).failed;
     if (ids.any((id) => !numbers.contains(id)) ||
         ids.toSet().length != ids.length) {
       throw const FormatException('OpenRouter proposal · team mismatch');

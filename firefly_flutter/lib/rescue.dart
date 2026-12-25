@@ -25,8 +25,8 @@ class Objective extends StatelessWidget {
         tag(
           host
               ? (hindi
-                    ? 'फ़्लाइट डायरेक्टर 3.0   /   लक्ष्य'
-                    : 'Flight Director 3.0   /   Learning goal')
+                    ? 'फ़्लाइट डायरेक्टर 4.0   /   लक्ष्य'
+                    : 'Flight Director 4.0   /   Learning goal')
               : (hindi
                     ? 'साझा फ़ोन   /   हर टीम की बारी'
                     : 'Crew desk   /   No team left behind'),
@@ -227,61 +227,58 @@ class Challenge extends StatelessWidget {
       a.send('control', "${r['rev']}|${failed.join(',')}|$protect|$seconds|1");
     }
 
-    return box(
-      stack([
-        tag('Judge’s challenge   /   Live room', color: gold),
-        small,
-        title('Break my classroom', size: 26),
-        copy(
-          'Simulate a phone failure by flagging a team. Tap again to restore it before approval. No device settings change.',
-        ),
-        small,
-        actions([
-          for (int i = 1; i <= r['teams']; i++)
-            FilterChip(
-              label: Text('Team $i'),
-              selected: flags.contains(i),
-              onSelected: away.contains(i)
-                  ? null
-                  : (on) {
-                      final ids = {...flags};
-                      if (on) {
-                        ids.add(i);
-                      } else {
-                        ids.remove(i);
-                      }
-                      control(ids, -1, r['support']);
-                    },
-            ),
-        ]),
-        actions([
-          TextButton(
-            onPressed: () => control(flags, 45, r['support']),
-            child: const Text('45 seconds left'),
+    return stack([
+      tag('Judge’s challenge   /   Live room', color: gold),
+      small,
+      title('Break my classroom', size: 22),
+      copy(
+        'Flag a phone to simulate a failure. Tap again to restore it.',
+      ),
+      small,
+      actions([
+        for (int i = 1; i <= r['teams']; i++)
+          FilterChip(
+            label: Text('Team $i'),
+            selected: flags.contains(i),
+            onSelected: away.contains(i)
+                ? null
+                : (on) {
+                    final ids = {...flags};
+                    if (on) {
+                      ids.add(i);
+                    } else {
+                      ids.remove(i);
+                    }
+                    control(ids, -1, r['support']);
+                  },
           ),
-          TextButton(
-            onPressed: () => control({}, 0, 0),
-            child: const Text('Clear constraints'),
-          ),
-          if (bad != null)
-            TextButton(
-              onPressed: () {
-                final j = Packet.decode(bad['ticket']);
-                a.send(
-                  'report',
-                  Packet.report(j, j['signal'] == 0 ? 1 : 0, [0, 0, 0, 0]),
-                );
-              },
-              child: Text('Simulate bad reading · T${bad["owner"]}'),
-            ),
-        ]),
-        copy(
-          'Review Autopilot below. Protect its first choice and watch the proposed route change.',
-          color: ice,
-        ),
       ]),
-      border: gold.withValues(alpha: .45),
-    );
+      actions([
+        TextButton(
+          onPressed: () => control(flags, 45, r['support']),
+          child: const Text('45 seconds left'),
+        ),
+        TextButton(
+          onPressed: () => control({}, 0, 0),
+          child: const Text('Clear constraints'),
+        ),
+        if (bad != null)
+          TextButton(
+            onPressed: () {
+              final j = Packet.decode(bad['ticket']);
+              a.send(
+                'report',
+                Packet.report(j, j['signal'] == 0 ? 1 : 0, [0, 0, 0, 0]),
+              );
+            },
+            child: Text('Simulate bad reading · T${bad["owner"]}'),
+          ),
+      ]),
+      copy(
+        '${flags.difference(away).length} flagged  ·  ${away.length} covered',
+        color: ice,
+      ),
+    ]);
   }
 }
 
@@ -293,20 +290,7 @@ class WhatIf extends StatelessWidget {
     title: copy('What if?  ·  ${item["title"]}', color: gold),
     subtitle: copy('Historical simulation · no changes to this class'),
     children: [
-      for (final o in item['options'] ?? [])
-        ExpansionTile(
-          title: copy(
-            '${o["name"]}${o["name"] == item["strategy"] ? " · chosen" : ""}',
-            color: mint,
-          ),
-          children: [
-            for (int j = 0; j < o['owners'].length; j++)
-              copy('Lab ${item["tasks"][j]} → device ${o["owners"][j]}'),
-            copy(
-              'Peak ${o["peak"]} jobs · ${o["qr"]} QR handoffs · cost ${o["score"]}',
-            ),
-          ],
-        ),
+      routes(item),
     ],
   );
 }

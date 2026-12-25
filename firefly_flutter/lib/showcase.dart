@@ -215,6 +215,33 @@ class _ShowcaseState extends State<Showcase>
     }
   }
 
+  Future<void> choose(int i) async {
+    final rev = host['rev'];
+    if (pendingProof(host) > 0) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Skip remaining checks?'),
+          content: Text(
+            '${pendingProof(host)} comparisons remain. Let each team try a changed clue or record the unfinished checks.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Keep learning'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Reveal early'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
+    await run(0, 'reveal', '$i|$rev');
+  }
+
   Widget teacher(Evidence e) {
     final r = Participation(host);
     final transfer = host['tasks'][1]['owner'] == 1;
@@ -269,10 +296,15 @@ class _ShowcaseState extends State<Showcase>
           if (!r.ready)
             copy('Each team chooses a planet. Watch a new star light up here.')
           else ...[
+            copy(host['objective'] ?? '', color: mint),
             copy(
-              'Both teams voted. Try a changed clue below, then choose your class prediction.',
+              pendingProof(host) > 0
+                  ? 'Choose each team on the student screen. Resolve any conflicting prediction and test one changed clue.'
+                  : 'Both comparisons verified. Choose the class prediction.',
             ),
-            PlanetRow(clues: false, pick: (i) => run(0, 'reveal', i)),
+            small,
+            tag('Teacher   /   Reveal planet', color: gold),
+            PlanetRow(clues: false, pick: choose),
           ],
         ] else if (retry) ...[
           copy(
@@ -377,6 +409,18 @@ class _ShowcaseState extends State<Showcase>
                 ? run(1, 'share', "${host['rev']}.$role.$i")
                 : run(role, 'vote', i),
           ),
+          if (view['votes']['$role'] != null) ...[
+            for (final Json m in host['missions'] ?? [])
+              if (m['id'] == role)
+                CaseCard(
+                  host,
+                  m,
+                  role,
+                  (act, arg) =>
+                      run(host['desks']?['$role'] == 1 ? 1 : role, act, arg),
+                  key: ValueKey('case-$role'),
+                ),
+          ],
           if (view['votes']['$role'] != null)
             copy(
               'Vote received · ${worlds[view['votes']['$role']].label}',
@@ -542,6 +586,7 @@ class _ShowcaseState extends State<Showcase>
                     : 'Both teams kept their stars on one working device.',
               ),
               copy(host['objective'] ?? '', color: mint),
+              Impact(host),
               action(
                 'Open Judge’s Challenge',
                 () => widget.app.mission('challenge'),
@@ -591,10 +636,6 @@ class _ShowcaseState extends State<Showcase>
         if (error != null) copy(error!, color: gold),
         if (busy) const LinearProgressIndicator(minHeight: 2),
         AbsorbPointer(absorbing: busy, child: Split(teacher(e), learner(e))),
-        if (e.ready) ...[
-          gap,
-          Objective(host, 0, (act, arg) => run(0, act, arg)),
-        ],
       ], align: CrossAxisAlignment.stretch),
     );
   }

@@ -40,12 +40,12 @@ Widget box(
   Widget child, {
   Color? color,
   Color border = line,
-  double pad = 20,
+  double pad = 16,
 }) => Container(
   padding: EdgeInsets.all(pad),
   decoration: BoxDecoration(
     color: color ?? panel.withValues(alpha: .9),
-    borderRadius: BorderRadius.circular(22),
+    borderRadius: BorderRadius.circular(15),
     border: Border.all(color: border),
   ),
   child: child,
@@ -68,13 +68,13 @@ Widget action(
 }) {
   final button = FilledButton.icon(
     onPressed: run,
-    icon: icon == null ? null : Icon(icon, size: 21),
+    icon: icon == null ? null : Icon(icon, size: 17),
     label: Text(
       label,
       textAlign: TextAlign.center,
       style: face(
-        15,
-        weight: 750,
+        13.5,
+        weight: 680,
         color: run == null
             ? muted
             : secondary
@@ -87,17 +87,17 @@ Widget action(
       foregroundColor: secondary ? paper : ink,
       disabledBackgroundColor: panel,
       side: secondary ? const BorderSide(color: line) : null,
-      minimumSize: Size(wide ? double.infinity : 0, 52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 14),
+      minimumSize: Size(wide ? double.infinity : 0, 36),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
     ),
   );
   return button;
 }
 
 Widget actions(List<Widget> children) => Wrap(
-  spacing: 10,
-  runSpacing: 10,
+  spacing: 8,
+  runSpacing: 4,
   crossAxisAlignment: WrapCrossAlignment.center,
   children: children,
 );

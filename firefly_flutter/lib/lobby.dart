@@ -59,9 +59,15 @@ class Lobby extends StatelessWidget {
         const SizedBox(height: 26),
         actions([
           action(
+            tr('Rescue a classroom', 'कक्षा बचाएँ'),
+            () => app.go('judge'),
+            icon: Icons.play_arrow_rounded,
+          ),
+          action(
             tr('Host a class', 'कक्षा बनाएँ'),
             () => app.go('host'),
             icon: Icons.groups_2_rounded,
+            secondary: true,
           ),
           action(
             tr('Join a team', 'टीम से जुड़ें'),
@@ -71,42 +77,41 @@ class Lobby extends StatelessWidget {
           ),
         ]),
         small,
-        actions([
-          action(
-            tr('Judge Mode', 'निर्णायक मोड'),
-            () => app.go('judge'),
-            tint: mint,
-            icon: Icons.play_circle_outline,
-          ),
-          action(
-            'Mission Blackout',
-            app.blackout,
-            icon: Icons.bolt_rounded,
-            tint: mint,
-          ),
-          action(
-            tr('Live Blackout', 'लाइव ब्लैकआउट'),
-            () => app.mission('live'),
-            secondary: true,
-          ),
-          action(
-            tr('The Last Drop', 'आखिरी बूँद'),
-            () => app.mission('water'),
-            secondary: true,
-          ),
-          TextButton(
-            onPressed: () => app.mission('hybrid'),
-            child: Text(tr('Hybrid Blackout', 'मिश्रित अभ्यास')),
-          ),
-          TextButton.icon(
-            onPressed: () => app.go('showcase'),
-            icon: const Icon(Icons.splitscreen_rounded, color: ice),
-            label: Text(
-              tr('Try the two-screen demo', 'दो स्क्रीन पर आज़माएँ'),
-              style: face(16, color: ice, weight: 740),
+        TextButton.icon(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            showDragHandle: true,
+            isScrollControlled: true,
+            builder: (c) => SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(22, 0, 22, 26),
+                child: stack([
+                  tag(tr('More missions', 'अन्य अभियान')),
+                  gap,
+                  for (final entry in <(String, VoidCallback)>[
+                    ('Judge Mode', () => app.go('judge')),
+                    ('Try the two-screen demo', () => app.go('showcase')),
+                    ('Mission Blackout', app.blackout),
+                    ('Live Blackout', () => app.mission('live')),
+                    ('Hybrid Blackout', () => app.mission('hybrid')),
+                    ('The Last Drop', () => app.mission('water')),
+                  ])
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(entry.$1),
+                      trailing: const Icon(Icons.arrow_forward, size: 18),
+                      onTap: () {
+                        Navigator.pop(c);
+                        entry.$2();
+                      },
+                    ),
+                ]),
+              ),
             ),
           ),
-        ]),
+          icon: const Icon(Icons.grid_view_rounded, size: 15),
+          label: Text(tr('More missions', 'अन्य अभियान')),
+        ),
         if (phone && app.saved)
           TextButton.icon(
             onPressed: app.resume,

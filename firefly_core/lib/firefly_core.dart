@@ -3,12 +3,13 @@ import 'dart:math';
 import 'lesson.dart';
 export 'lesson.dart';
 export 'team_speech.dart';
+export 'brief.dart';
 
 typedef Json = Map<String, dynamic>;
 
 /// Bind a review to its observed availability and exact proposed allocation.
 String approvalStamp(Json p) =>
-    "${p['signalKey'] ?? ''}:${(p['moves'] as List? ?? []).map((m) => "${m['id']}>${m['owner']}").join(',')}";
+    "${p['signalKey'] ?? ''}:${(p['moves'] as List? ?? []).map((m) => "${m['id']}>${m['owner']}").join(',')}${p['constraint'] == null ? '' : '~${p["constraint"]}'}";
 
 enum World {
   mercury(

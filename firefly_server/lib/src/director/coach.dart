@@ -88,6 +88,9 @@ class Coach {
       'teams': size,
       'joined': joined.toList(),
       'unavailable': away.toList(),
+      'protected': support,
+      'silent': quiet.toList(),
+      'flagged': flags.toList(),
       'unfinished': [
         for (final t in pending)
           {'team': t['owner'], 'lab': lab(t), 'status': t['status']},
@@ -128,13 +131,20 @@ class Coach {
 
   Json interpret(String input) {
     final s = input.toLowerCase();
-    final ids = numbers(s);
+    final brief = Brief.parse(s, size);
+    if (brief.clarification != null) {
+      throw FormatException(brief.clarification!);
+    }
+    final ids = brief.failed;
     bool has(String pattern) => RegExp(pattern).hasMatch(s);
-    final kind = has(r'back online|return|restor|फिर से जुड़|वापस')
+    final kind =
+        Brief.back.hasMatch(s) ||
+            has(r'back online|return|restor|फिर से जुड़|वापस')
         ? 'restore'
-        : has(
-            r'lost|offline|died|dead|broken|switched off|phone is off|not working|फोन नहीं चल|फ़ोन नहीं चल|काम नहीं कर|बन्द|बंद|ख़राब|फोन खो|डिस्कनेक्ट|phone failed|device failed|missing phone|battery|recover|reassign|disconnect|unavailable|down|बंद|खराब|ऑफलाइन|बैटरी',
-          )
+        : Brief.failure.hasMatch(s) ||
+              has(
+                r'lost|offline|died|dead|broken|switched off|phone is off|not working|फोन नहीं चल|फ़ोन नहीं चल|काम नहीं कर|बन्द|बंद|ख़राब|फोन खो|डिस्कनेक्ट|phone failed|device failed|missing phone|battery|recover|reassign|disconnect|unavailable|down|बंद|खराब|ऑफलाइन|बैटरी',
+              )
         ? 'recover'
         : has(r'repeat|retry|retest|invalid|दोहरा|दोबारा')
         ? 'retry'
@@ -179,7 +189,7 @@ class Coach {
       );
     }
     if (['recover', 'restore'].contains(intent)) {
-      final spoken = numbers(input);
+      final spoken = Brief.parse(input, size).failed;
       if (spoken.isEmpty ||
           spoken.length != teams.length ||
           !spoken.every(teams.contains)) {
@@ -223,6 +233,11 @@ class Coach {
       if (solo) {
         throw const FormatException(
           'Device handoffs are available in a hosted class. Try a checkpoint here.',
+        );
+      }
+      if (intent == 'recover' && ids.contains(support)) {
+        throw const FormatException(
+          'A protected team is also marked unavailable. Check the flags.',
         );
       }
       if (ids.isEmpty) {
@@ -311,6 +326,26 @@ class Coach {
       }
       final best = options.reduce((a, b) => a['score'] <= b['score'] ? a : b);
       result['options'] = options;
+      result['rationale'] = [
+        if (support > 0) 'T$support excluded by the teacher',
+        if (quiet.isNotEmpty)
+          'No signal from ${quiet.map((i) => "T$i").join(", ")}',
+        if (urgent) 'Under a minute • prefer connected devices',
+        '${evidence.accepted.length} readings kept',
+        '${best["peak"]} jobs at peak • ${best["qr"]} QR transfers',
+      ].join('  ·  ');
+      result['scenarios'] = [
+        {
+          'name': 'Wait for reconnection',
+          'detail': 'Jobs on hold · ${jobs.length}. No new tickets.',
+        },
+        if (jobs.isNotEmpty)
+          {
+            'name': 'First phone reconnects',
+            'detail':
+                'Back with T${jobs.first["owner"]} · ${jobs.where((j) => j["owner"] == jobs.first["owner"]).length}   /   Still to move · ${jobs.where((j) => j["owner"] != jobs.first["owner"]).length}',
+          },
+      ];
       result['strategy'] = best['name'];
       result['signalKey'] = signalKey;
       final load = {...base};
@@ -455,7 +490,10 @@ class Coach {
       throw const FormatException('This is a read-only review.');
     }
     if (intent == 'recover') away.addAll((p['teams'] as List).cast<int>());
-    if (intent == 'restore') away.removeAll(p['teams']);
+    if (intent == 'restore') {
+      away.removeAll(p['teams']);
+      data['flags'] = (flags..removeAll(p['teams'])).toList();
+    }
     data['away'] = away.toList();
     final desks = (data['desks'] ??= <String, dynamic>{}) as Json;
     desks.removeWhere(
@@ -468,10 +506,15 @@ class Coach {
         final id = m['id'];
         if (away.contains(id)) desks['$id'] = m['owner'];
       }
+      data['reassigned'] = <int>{
+        ...List<int>.from(data['reassigned'] ?? []),
+        for (final m in p['moves']) m['id'] as int,
+      }.toList();
       final cases = (data['alternatives'] ??= <dynamic>[]) as List;
       cases.add({
         'title': p['title'],
         'options': p['options'],
+        'scenarios': p['scenarios'] ?? [],
         'strategy': p['strategy'],
         'tasks': [for (final m in p['moves']) m['id']],
       });

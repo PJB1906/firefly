@@ -1,0 +1,502 @@
+[
+  {
+    "group": "English",
+    "input": "Group one lost power. Protect team 2.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Group two lost power. Protect team 3.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Group three lost power. Protect team 4.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Group four lost power. Protect team 5.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Group five lost power. Protect team 6.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 6 is offline. Team 7 is struggling. 45 seconds left.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 7 is offline. Team 8 is struggling. 45 seconds left.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 8 is offline. Team 9 is struggling. 45 seconds left.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 9 is offline. Team 10 is struggling. 45 seconds left.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 10 is offline. Team 1 is struggling. 45 seconds left.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 1 has a broken phone. Spare team 2.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 2 has a broken phone. Spare team 3.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 3 has a broken phone. Spare team 4.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 4 has a broken phone. Spare team 5.",
+    "pass": true
+  },
+  {
+    "group": "English",
+    "input": "Team 5 has a broken phone. Spare team 6.",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम एक का फोन बंद है। टीम 2 व्यस्त है।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम दो का फोन बंद है। टीम 3 व्यस्त है।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम तीन का फोन बंद है। टीम 4 व्यस्त है।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम चार का फोन बंद है। टीम 5 व्यस्त है।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम पाँच का फोन बंद है। टीम 6 व्यस्त है।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "समूह 6 का मोबाइल खराब है। टीम 7 को बचाओ।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "समूह 7 का मोबाइल खराब है। टीम 8 को बचाओ।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "समूह 8 का मोबाइल खराब है। टीम 9 को बचाओ।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "समूह 9 का मोबाइल खराब है। टीम 10 को बचाओ।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "समूह 10 का मोबाइल खराब है। टीम 1 को बचाओ।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम 1 ऑफलाइन है। टीम 2 को सुरक्षित रखें।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम 2 ऑफलाइन है। टीम 3 को सुरक्षित रखें।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम 3 ऑफलाइन है। टीम 4 को सुरक्षित रखें।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम 4 ऑफलाइन है। टीम 5 को सुरक्षित रखें।",
+    "pass": true
+  },
+  {
+    "group": "Hindi",
+    "input": "टीम 5 ऑफलाइन है। टीम 6 को सुरक्षित रखें।",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Team 1 ka phone band hai. Protect team 2.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Team 2 ka phone band hai. Protect team 3.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Team 3 ka phone band hai. Protect team 4.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Team 4 ka phone band hai. Protect team 5.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Team 5 ka phone band hai. Protect team 6.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Group 6 offline hai. Team 7 busy hai.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Group 7 offline hai. Team 8 busy hai.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Group 8 offline hai. Team 9 busy hai.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Group 9 offline hai. Team 10 busy hai.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "Group 10 offline hai. Team 1 busy hai.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "टीम 1 ka device kharab hai. Spare team 2.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "टीम 2 ka device kharab hai. Spare team 3.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "टीम 3 ka device kharab hai. Spare team 4.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "टीम 4 ka device kharab hai. Spare team 5.",
+    "pass": true
+  },
+  {
+    "group": "Hinglish",
+    "input": "टीम 5 ka device kharab hai. Spare team 6.",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T1 and T2",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T1 and T3",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T1 and T4",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T1 and T5",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T1 and T6",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T2 and T3",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T2 and T4",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T2 and T5",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T2 and T6",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T3 and T4",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T3 and T5",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T3 and T6",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T4 and T5",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T4 and T6",
+    "pass": true
+  },
+  {
+    "group": "Dual failure",
+    "input": "T5 and T6",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team 1 or 2 is down",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "The phone is dead",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "टीम का फोन बंद है",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team 2 is not offline",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team 12 lost power",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Maybe team 4 lost power",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team 3 lost its phone. Protect team 3",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team 3 is back online but team 4 is offline",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "Team do ka phone band nahi hai",
+    "pass": true
+  },
+  {
+    "group": "Clarify",
+    "input": "टीम दो का फोन बंद नहीं है",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T1",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 1",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 1 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T2",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 2",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 2 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T3",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 3",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 3 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T4",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 4",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 4 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T5",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 5",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 5 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T6",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 6",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 6 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T7",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 7",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 7 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T8",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 8",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 8 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T9",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 9",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 9 lost its device",
+    "pass": true
+  },
+  {
+    "group": "Reconnection",
+    "input": "T10",
+    "pass": true
+  },
+  {
+    "group": "Disputed reading",
+    "input": "Lab 10",
+    "pass": true
+  },
+  {
+    "group": "Missing provider",
+    "input": "Team 10 lost its device",
+    "pass": true
+  }
+]

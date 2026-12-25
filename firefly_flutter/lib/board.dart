@@ -174,14 +174,22 @@ class _BoardState extends State<Board> {
   Future<void> reveal() async {
     final round = Participation(room);
     final rev = room['rev'];
-    final missing = !app.solo && !round.ready;
+    final waiting = !round.ready;
+    final missing = !app.solo && (waiting || pendingProof(room) > 0);
     if (missing) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: title('Reveal before everyone votes?', size: 23),
+          title: title(
+            waiting
+                ? 'Reveal before everyone votes?'
+                : 'Skip remaining checks?',
+            size: 23,
+          ),
           content: Text(
-            'Still waiting for teams ${round.missing.join(', ')}. You can record their predictions or continue without them.',
+            waiting
+                ? 'Still waiting for teams ${round.missing.join(', ')}. You can record their predictions or continue without them.'
+                : '${pendingProof(room)} comparisons still open. The report will mark them unfinished.',
           ),
           actions: [
             TextButton(
@@ -342,7 +350,7 @@ class _BoardState extends State<Board> {
                 : spectator
                 ? 'Class observatory'
                 : 'Team ${app.role}',
-            size: 34,
+            size: 28,
           ),
           if (host)
             action(
@@ -373,8 +381,14 @@ class _BoardState extends State<Board> {
                 'Scan with a phone camera. Pick an available team.',
               ),
               icon: Icons.qr_code,
+              secondary: true,
             ),
-            action('Scan result', receive, icon: Icons.qr_code_scanner),
+            action(
+              'Scan result',
+              receive,
+              icon: Icons.qr_code_scanner,
+              secondary: true,
+            ),
             action('Project', project, secondary: true, icon: Icons.cast),
             endButton(context, app),
           ],
@@ -394,23 +408,17 @@ class _BoardState extends State<Board> {
         ],
         if (!app.solo && app.drill == null) ...[
           small,
-          actions([
-            if (host || spectator)
-              action(
-                'Mission theatre',
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const Theatre()),
-                ),
-                secondary: true,
-                icon: Icons.fullscreen,
+          if (host) Pilot(app, key: ValueKey(app.code)),
+          if (host || spectator)
+            TextButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const Theatre()),
               ),
-          ]),
+              icon: const Icon(Icons.fullscreen, size: 17),
+              label: const Text('Mission theatre'),
+            ),
           if (!spectator) ...[
-            if (host && room['goal'] == 'Judge Blackout') ...[
-              small,
-              Challenge(app),
-            ],
             if (host || Evidence(app.tasks).ready) ...[
               small,
               Objective(room, app.role, app.send, hindi: app.hindi),
@@ -434,8 +442,7 @@ class _BoardState extends State<Board> {
               Galaxy(app),
               gap,
             ],
-            Pilot(app, key: ValueKey(app.code)),
-            gap,
+
             DecisionPanel(app),
           ],
         ],
@@ -741,9 +748,13 @@ class _DiscoveryState extends State<Discovery> {
                 ),
             ],
             gap,
+            if (!app.solo && app.role == 0) ...[
+              Impact(room),
+              gap,
+              timeline(app),
+            ],
             actions([
               if (!app.solo && app.role == 0) ...[
-                timeline(app),
                 endButton(context, app),
               ],
               if (app.solo)

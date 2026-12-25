@@ -233,11 +233,13 @@ const { chromium } = require("playwright");
     await click(h, /Team 2/, "checkbox");
     await click(h, new RegExp("^" + right));
     await click(h, /Light star/);
-    await seen(h, /Class ready/);
+    await seen(h, /All votes received/);
     await click(h, new RegExp("^" + right));
+    await click(h,/Reveal planet/);
+    await seen(h,/Skip remaining checks/);
     await timed(
       h,
-      /Reveal planet/,
+      /Reveal early/,
       s,
       /COORDINATES RECOVERED|Skip animation|LANDFALL CONFIRMED/,
       "Reveal at team",
