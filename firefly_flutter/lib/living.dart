@@ -215,6 +215,26 @@ class SkyMap extends CustomPainter {
   bool shouldRepaint(SkyMap old) => true;
 }
 
+/// A proposal disappears for several reasons. Only the server can confirm
+/// that it has been applied. Check both team availability and task ownership.
+String planStatus(Json? previous, Json room, bool replanning) {
+  final ids = List<int>.from(previous?['teams'] ?? []);
+  final away = Set<int>.from(room['away'] ?? []);
+  final tasks = room['tasks'] as List;
+  if (previous?['intent'] == 'recover' &&
+      ids.isNotEmpty &&
+      ids.every(away.contains) &&
+      (previous?['moves'] as List? ?? []).every(
+        (m) => tasks.any((t) => t['id'] == m['id'] && t['owner'] == m['owner']),
+      )) {
+    return 'Handoff approved · watching for replacement readings';
+  }
+  if (replanning) return 'Rechecked after conditions changed';
+  if (previous?['intent'] == 'recover')
+    return 'Handoff withdrawn · signal or constraints changed';
+  return 'Room updated · monitoring the next observation';
+}
+
 class Pilot extends StatefulWidget {
   final Flight app;
   const Pilot(this.app, {super.key});
@@ -275,11 +295,7 @@ class _Pilot extends State<Pilot> {
     seen = signature;
     final stamp = ++epoch;
     if (plan != null || working) {
-      remember(
-        q.isEmpty
-            ? 'Handoff withdrawn · signal or constraints changed'
-            : 'Rechecked after conditions changed',
-      );
+      remember(planStatus(plan, a.room, q.isNotEmpty));
     }
     plan = null;
     error = null;

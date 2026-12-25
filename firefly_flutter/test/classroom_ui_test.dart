@@ -5,6 +5,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
+  test('Handoff status requires confirmed recovery and matching owners', () {
+    final plan = <String, dynamic>{
+      'intent': 'recover',
+      'teams': [2],
+      'moves': [
+        {'id': 2, 'owner': 1},
+      ],
+    };
+    final state = <String, dynamic>{
+      'tasks': [
+        {'id': 2, 'owner': 2},
+      ],
+      'away': <int>[],
+    };
+    expect(planStatus(plan, state, false), startsWith('Handoff withdrawn'));
+    state['away'] = [2];
+    expect(
+      planStatus(plan, state, false),
+      isNot(startsWith('Handoff approved')),
+    );
+    state['tasks'].first['owner'] = 1;
+    expect(planStatus(plan, state, false), startsWith('Handoff approved'));
+  });
   const room = 'QTEST42';
   final assignment = Packet.assignment(room, assign(2, 10).last, 1, 5);
   final report = Packet.report(Packet.decode(assignment), 1, [1, 0, 3, 1]);
