@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'package:firefly_core/firefly_core.dart';
 
 /// Created from the public evidence only. No access to Mission.target, packet
@@ -403,6 +404,11 @@ class Coach {
     if (runs.length >= 12) runs.removeAt(0);
     runs.add({
       'name': p['title'],
+      if (intent == 'recover') ...{
+        'preserved': evidence.accepted.length,
+        'transfers': (p['moves'] as List).length,
+        'approvedAt': DateTime.now().millisecondsSinceEpoch,
+      },
       if (intent == 'recover')
         'reason': (p['steps'] as List).take(2).join('  •  '),
       'intent': intent,
@@ -557,6 +563,20 @@ class Coach {
       out.add({
         'name': run['name'],
         'status': text,
+        if (run['approvedAt'] != null) ...{
+          'preserved': run['preserved'],
+          'transfers': run['transfers'],
+          'outstanding': open.length,
+          if (open.isEmpty && ids.isNotEmpty)
+            'elapsedMs': max(
+              0,
+              evidence.tasks
+                      .where((t) => ids.contains(t['id']))
+                      .map((t) => (t['verifiedAt'] ?? run['approvedAt']) as int)
+                      .reduce(max) -
+                  (run['approvedAt'] as int),
+            ),
+        },
         if (run['reason'] != null) 'reason': run['reason'],
       });
     }

@@ -40,7 +40,7 @@ class _LandfallState extends State<Landfall>
         fit: StackFit.expand,
         children: [
           Image.asset(
-            'assets/horizon.png',
+            'assets/flight.webp',
             fit: BoxFit.cover,
             alignment: Alignment.centerLeft,
           ),

@@ -1,5 +1,23 @@
 # Firefly verification
 
+## Version 1.4.0 · Mission Blackout
+
+[Choose two teams](https://firefly-lab.serverpod.space/?demo=blackout) on a connected host. This is a six-team simulation. It submits readings through Serverpod and changes simulated team availability. It does not disconnect anyone's hardware.
+
+| Check | Observed in this release |
+| --- | --- |
+| Physical Android, build 7 | Selected 3 and 6. The built-in planner proposed 1 and 2. Approved and simulated incoming readings. Three preserved, two reassigned, six verified in 31.9 seconds including review. Installed APK hash matched. |
+| Production Chrome | Selected 2 and 4. Approved, injected a bad capture, issued a new trial, reached six verified reports, simulated conflicting predictions and closed the room. |
+| Independent browser views | [20 vote changes](vote-140.csv) from input to teacher update and next frame, 448–696 ms, median 518 ms. Join 475 ms, first report 458 ms, handoff 485 ms, final report 624 ms, reveal 542 ms. |
+| Cloud stream | Separate 20-event run, median 445.5 ms to host stream. Both runs were on one development machine. Networks and cold starts vary. |
+| Fresh browser | Home labels after 6.42 and 7.22 seconds. Separate direct Blackout navigation reached first contentful paint at 1.70 seconds and team selection at 11.07 seconds. Compressed live JavaScript decoded to the local release hash. |
+| Voice | Gnani transcribed a fictional Hindi teacher saying टीम दो. Free OpenRouter requested workload inspection. Approval passed. Provider availability can change. |
+| Offline exchange | A browser received the assignment and returned the result with simulated camera feeds. The teacher remained online. No new physical camera test for this release. |
+| Scale | Ten simulated teams, ten accepted reports, fifty simulated predictions, ten team stars, reveal, exit and room closure. |
+| Local checks | 22 server tests, 8 Flutter tests, static analysis and a narrow reduced-motion Blackout run. |
+
+The film combines earlier 1.3 classroom screen recordings and 1.4 Blackout captures. The teacher and narration are synthetic. Camera feeds are labelled. The final QR opens the live challenge. No classroom learning outcomes have been measured. Use the [pilot protocol](pilot.md) separately.
+
 ## Version 1.3.0 · Hindi review and live updates
 
 ### How the classroom behaved

@@ -292,6 +292,10 @@ void main() {
           r = await cmd(h, 'report', report(r['tasks'][i]));
         }
         expect(r['tracking'][0]['status'], contains('Verified'));
+        expect(r['tracking'][0]['preserved'], 1);
+        expect(r['tracking'][0]['transfers'], 2);
+        expect(r['tracking'][0]['outstanding'], 0);
+        expect(r['tracking'][0]['elapsedMs'], greaterThanOrEqualTo(0));
         final restore = await cmd(h, 'consult', 'local:Restore team 4');
         expect((await cmd(h, 'approve', approval(restore)))['away'], [2]);
       },

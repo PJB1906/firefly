@@ -29,6 +29,10 @@ Future<void> main() async {
     final out = File(dest.path + file.path.substring(source.path.length));
     out.parent.createSync(recursive: true);
     file.copySync(out.path);
+    if (file.path.endsWith('.wasm') || file.path.endsWith('.js')) {
+      final compressed = gzip.encode(file.readAsBytesSync());
+      File('${out.path}.gz').writeAsBytesSync(compressed);
+    }
   }
   stdout.writeln('Web client ready in ${dest.path}.');
 }

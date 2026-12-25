@@ -19,6 +19,7 @@ import 'client.dart';
 import 'link.dart';
 
 part 'controller.dart';
+part 'blackout.dart';
 part 'design.dart';
 part 'lobby.dart';
 part 'lab.dart';

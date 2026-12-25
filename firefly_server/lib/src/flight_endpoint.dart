@@ -250,6 +250,7 @@ class FlightEndpoint extends Endpoint {
               : 'The trace needs verification.';
         }
         if (correct) {
+          t['verifiedAt'] = DateTime.now().millisecondsSinceEpoch;
           data['firstReport'] ??= DateTime.now().millisecondsSinceEpoch;
         }
         if (correct && Evidence(tasks).ready) Coach(data).followVotes(data);

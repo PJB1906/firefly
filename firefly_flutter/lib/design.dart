@@ -256,7 +256,7 @@ class Scene extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 Image.asset(
-                  'assets/horizon.png',
+                  'assets/flight.webp',
                   fit: BoxFit.cover,
                   alignment: const Alignment(.56, 0),
                 ),
@@ -264,7 +264,8 @@ class Scene extends StatelessWidget {
               ],
             ),
           ),
-          if (app.page != 'board' && app.page != 'showcase') const Motes(),
+          if (!narrow && app.page != 'board' && app.page != 'showcase')
+            const Motes(),
         ],
         SafeArea(
           child: Column(

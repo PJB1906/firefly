@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:serverpod_cloud_storage/serverpod_cloud_storage.dart';
 
@@ -32,6 +33,19 @@ void run(List<String> args) async {
   // Checks if the flutter web app has been built and serves it if it has.
   final appDir = Directory(Uri(path: 'web/app').toFilePath());
   if (appDir.existsSync()) {
+    for (final name in [
+      'main.dart.js',
+      'flutter_bootstrap.js',
+      'canvaskit/canvaskit.js',
+      'canvaskit/canvaskit.wasm',
+      'canvaskit/chromium/canvaskit.js',
+      'canvaskit/chromium/canvaskit.wasm',
+    ]) {
+      final file = File('${appDir.path}/$name');
+      if (file.existsSync() && File('${file.path}.gz').existsSync()) {
+        pod.webServer.addRoute(_BundleRoute(file), '/$name');
+      }
+    }
     // Serve the flutter web app under /.
     pod.webServer.addRoute(
       FlutterRoute(
@@ -110,4 +124,48 @@ void run(List<String> args) async {
   pod.experimental.shutdownTasks.addTask('expired-firefly-rooms', () async {
     timer.cancel();
   });
+}
+
+/// Only serve known Flutter build outputs, with a plain HTTP fallback.
+class _BundleRoute extends Route {
+  final File file;
+  _BundleRoute(this.file);
+  @override
+  Future<Result> handleCall(Session session, Request request) async {
+    final values = request.headers['accept-encoding'] ?? const <String>[];
+    final compressed = values.expand((v) => v.split(',')).any((part) {
+      final tokens = part.trim().toLowerCase().split(';');
+      if (tokens.first.trim() != 'gzip') return false;
+      return tokens
+          .skip(1)
+          .every(
+            (q) => (double.tryParse(q.trim().replaceFirst('q=', '')) ?? 0) > 0,
+          );
+    });
+    final asset = compressed ? File('${file.path}.gz') : file;
+    final type = file.path.endsWith('.wasm')
+        ? const MimeType('application', 'wasm')
+        : MimeType.javascript;
+    return Response.ok(
+      headers: Headers.fromMap({
+        if (compressed) 'content-encoding': ['gzip'],
+        'vary': ['Accept-Encoding'],
+        'cache-control': [
+          file.path.contains('canvaskit')
+              ? 'public, max-age=86400'
+              : 'public, max-age=0, must-revalidate',
+        ],
+        'etag': [
+          '"${asset.lastModifiedSync().millisecondsSinceEpoch}-${await asset.length()}"',
+        ],
+      }),
+      body: Body(
+        open: () => asset.openRead().map(
+          (chunk) => chunk is Uint8List ? chunk : Uint8List.fromList(chunk),
+        ),
+        contentLength: await asset.length(),
+        bodyType: BodyType(mimeType: type),
+      ),
+    );
+  }
 }

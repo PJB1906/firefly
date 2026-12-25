@@ -3,13 +3,15 @@
 **A science lab for fifty students, ten shared phones and one internet connection.**  
 LightHouse × Serverpod · Track 01 · Here Together
 
-[**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
+[**Play Mission Blackout**](https://firefly-lab.serverpod.space/?demo=blackout) · [**Try both screens in one browser**](https://firefly-lab.serverpod.space/?demo=1) · [Play Firefly](https://firefly-lab.serverpod.space/) · [Uncut 1.2 classroom run](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4) · [Watch the narrated demo · 100 seconds](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4) · [Android test build](https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Android.apk) · [Director guide](docs/director.md) · [Release notes](https://github.com/PJB1906/firefly/releases/latest)
 
 [![Firefly opening screen with a lone astronaut looking up at a planet](docs/mission.png)](https://firefly-lab.serverpod.space/)
 
 [![Two independent browser views sharing observations and lighting team stars](docs/live-class.jpg)](https://github.com/PJB1906/firefly/releases/download/v1.2.0/Firefly-Live-Class.mp4)
 
-**Watch the new film** with [English narration and a Hindi teacher](https://github.com/PJB1906/firefly/releases/download/v1.3.0/Firefly-Demo.mp4). Switch on English or Hindi captions. At 25 seconds the teacher reports a broken phone. At 60 seconds compare the live vote on two screens. The closing QR opens the two-screen demo.
+**Try Mission Blackout** on one screen. Pick two of six simulated teams to lose their phones. Inspect the proposed handoff, approve it and inject a bad capture. Issue new trials and simulate the replacement readings. Watch the live panel reconcile all six reports. Can you finish in 60 seconds?
+
+[Watch the 100-second film](https://github.com/PJB1906/firefly/releases/download/v1.4.0/Firefly-Demo.mp4) with Indian English narration, a Hindi teacher and optional captions in both languages. Skip to 0:35 for the simulated camera exchange or 1:06 for Blackout. [Read the test evidence](docs/verification.md) or [run a classroom pilot](docs/pilot.md).
 
 **What we tested** includes a physical Android phone and a teacher laptop, a separate offline browser with simulated camera feeds, and a ten-team simulation with fifty predictions. The silent 71-second clip above documents version 1.2. See [test results and limitations](docs/verification.md) before planning a classroom pilot.
 

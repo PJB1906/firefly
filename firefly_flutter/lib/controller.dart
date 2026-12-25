@@ -57,6 +57,7 @@ class Flight extends ChangeNotifier {
   Flight() {
     unawaited(_startup());
   }
+  BlackoutRun? drill;
   CommandLink? link;
   CommandLink? _webLobby;
   Timer? _lobbyExpiry;
@@ -87,11 +88,15 @@ class Flight extends ChangeNotifier {
   Future<void> _startup() async {
     if (kIsWeb &&
         !Uri.base.queryParameters.containsKey('view') &&
-        Uri.base.queryParameters['demo'] != '1') {
+        !Uri.base.queryParameters.containsKey('demo')) {
       _prepareWebLobby();
     }
     saved = await Local.read('room') != null;
     notifyListeners();
+    if (Uri.base.queryParameters['demo'] == 'blackout') {
+      await blackout();
+      return;
+    }
     if (Uri.base.queryParameters['demo'] == '1') {
       go('showcase');
       return;
@@ -128,6 +133,10 @@ class Flight extends ChangeNotifier {
   void back() {
     if (page == 'lab') {
       go(manual ? 'offline' : 'board');
+      return;
+    }
+    if (page == 'board' && drill != null) {
+      unawaited(closeRoom());
       return;
     }
     if (page == 'board') {
@@ -186,13 +195,26 @@ class Flight extends ChangeNotifier {
     room = next;
     queue = List<String>.from(await Local.read('outbox-$code') ?? []);
     disconnected = false;
-    if (role >= 0) {
+    if (role >= 0 && drill == null) {
       saved = true;
       await Local.save('room', room);
     }
     go('board');
     _listen();
   }
+
+  Future<void> blackout() => protect(() async {
+    final raw = await client.flight.launch(
+      6,
+      30,
+      -1,
+      false,
+      'Mission Blackout · simulation',
+    );
+    _parse(raw);
+    drill = BlackoutRun();
+    await enter(raw);
+  });
 
   Future<void> launch({
     int teams = 2,
@@ -264,11 +286,13 @@ class Flight extends ChangeNotifier {
 
   void _ended(String message) {
     _stop();
-    if (role >= 0) {
+    if (role >= 0 && drill == null) {
       saved = false;
       unawaited(Local.save('room', null));
       unawaited(Local.save('outbox-$code', []));
     }
+    drill?.timer.stop();
+    drill = null;
     go('home');
     notice(message);
   }
@@ -291,8 +315,9 @@ class Flight extends ChangeNotifier {
     }
     disconnected = false;
     room = next;
+    drill?.observe(tasks);
     final current = generation;
-    if (role >= 0) {
+    if (role >= 0 && drill == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (current == generation && identical(room, next)) {
           unawaited(Local.save('room', next));

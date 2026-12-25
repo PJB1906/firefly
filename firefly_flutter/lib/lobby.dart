@@ -71,14 +71,22 @@ class Lobby extends StatelessWidget {
           ),
         ]),
         small,
-        TextButton.icon(
-          onPressed: () => app.go('showcase'),
-          icon: const Icon(Icons.splitscreen_rounded, color: ice),
-          label: Text(
-            tr('Try the two-screen demo', 'दो स्क्रीन पर आज़माएँ'),
-            style: face(16, color: ice, weight: 740),
+        actions([
+          action(
+            'Mission Blackout',
+            app.blackout,
+            icon: Icons.bolt_rounded,
+            tint: mint,
           ),
-        ),
+          TextButton.icon(
+            onPressed: () => app.go('showcase'),
+            icon: const Icon(Icons.splitscreen_rounded, color: ice),
+            label: Text(
+              tr('Try the two-screen demo', 'दो स्क्रीन पर आज़माएँ'),
+              style: face(16, color: ice, weight: 740),
+            ),
+          ),
+        ]),
         if (phone && app.saved)
           TextButton.icon(
             onPressed: app.resume,
@@ -166,7 +174,10 @@ class Lobby extends StatelessWidget {
       final doors = ClipRRect(
         borderRadius: BorderRadius.circular(23),
         child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          filter: ui.ImageFilter.blur(
+            sigmaX: phone ? 0 : 10,
+            sigmaY: phone ? 0 : 10,
+          ),
           child: box(
             phone
                 ? stack([
@@ -200,14 +211,14 @@ class Lobby extends StatelessWidget {
               right: 0,
               height: math.min(h * .57, 460),
               child: Image.asset(
-                'assets/horizon.png',
+                'assets/flight.webp',
                 fit: BoxFit.cover,
                 alignment: const Alignment(.81, 0),
               ),
             )
           else
             Image.asset(
-              'assets/horizon.png',
+              'assets/flight.webp',
               fit: BoxFit.cover,
               alignment: const Alignment(.48, .28),
             ),
@@ -236,7 +247,7 @@ class Lobby extends StatelessWidget {
             ),
           ),
           if (app.bright) const ColoredBox(color: Color(0x63000818)),
-          const Motes(),
+          if (!phone && !app.bright) const Motes(),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, view) => SingleChildScrollView(

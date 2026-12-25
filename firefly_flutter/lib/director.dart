@@ -1,14 +1,19 @@
 part of 'main.dart';
 
-Future<void> showDirector(BuildContext context, Flight app) => showDialog<void>(
+Future<void> showDirector(
+  BuildContext context,
+  Flight app, {
+  String initial = '',
+}) => showDialog<void>(
   context: context,
   barrierDismissible: false,
-  builder: (c) => DirectorDesk(app),
+  builder: (c) => DirectorDesk(app, initial: initial),
 );
 
 class DirectorDesk extends StatefulWidget {
   final Flight app;
-  const DirectorDesk(this.app, {super.key});
+  final String initial;
+  const DirectorDesk(this.app, {super.key, this.initial = ''});
   @override
   State<DirectorDesk> createState() => _DirectorDeskState();
 }
@@ -39,6 +44,7 @@ class _DirectorDeskState extends State<DirectorDesk>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    prompt.text = widget.initial;
   }
 
   @override

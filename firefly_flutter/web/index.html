@@ -4,19 +4,49 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="theme-color" content="#070e20">
-  <meta name="description" content="Two instruments, four worlds. Play an interactive science mystery solo or with your classroom.">
+  <meta name="description" content="Fifty students. Ten shared phones. One connected teacher. Identify a mystery planet together.">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="preload" href="main.dart.js" as="script">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <title>Firefly · Mystery Planet</title>
   <style>
-   body{margin:0;background:#070e20;color:#f5f8ff}
-   #start{position:fixed;inset:0;display:grid;place-content:center;background:radial-gradient(circle at center,#172a4c,transparent 48%);text-align:center;font:600 26px system-ui}
-   #start i{display:block;width:14px;height:14px;border-radius:50%;background:#ffd16d;box-shadow:0 0 23px 6px #ffbe4c90;margin:0 auto 20px;animation:pulse 1.2s ease-in-out infinite alternate}
-   @keyframes pulse{to{transform:scale(.6);opacity:.7}}
+    body{margin:0;background:#070e20;color:#f5f8ff}
+    #start{position:fixed;inset:0;display:grid;place-content:center;overflow:auto;background:radial-gradient(ellipse at 50% 110%,#74407b 0,#1f3056 32%,#070e20 68%);text-align:center;font:500 17px/1.5 system-ui;padding:18px}
+    #start h1{font-size:clamp(40px,7vw,80px);letter-spacing:-.05em;margin:.2em 0;line-height:1.1}
+    #start b{color:#ffda81;font-size:13px;letter-spacing:3px}
+    #start p{color:#cbdbfb;max-width:30em;margin:.75em auto}
+    #start progress{display:block;accent-color:#ffda81;width:215px;height:6px;margin:32px auto 18px}
+    #start a{color:#93eaff;padding:12px;display:inline-block}
+    #start .orbit{width:78px;height:78px;border-radius:50%;border:1px solid #9ab6ff63;margin:0 auto 28px;animation:turn 4s linear infinite}
+    #start .orbit:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#ffda81;box-shadow:0 0 20px 6px #ffd16d99;margin:4px}
+    @keyframes turn{to{transform:rotate(360deg)}}
+    @media(prefers-reduced-motion:reduce){#start .orbit{animation:none}}
   </style>
 </head>
-<body><div id="start"><i></i>Firefly</div>
-<script>window.addEventListener("flutter-first-frame",()=>document.getElementById("start")?.remove());</script>
+<body>
+<main id="start">
+  <div class="orbit"></div><b>FIREFLY &nbsp; / &nbsp; SCIENCE LAB</b>
+  <h1>Mystery Planet</h1>
+  <p id="brief">Fifty students. Ten shared phones. Can your class find its planet with just one internet connection?</p>
+  <progress aria-label="Loading stages" value="1" max="4"></progress>
+  <span id="stage" role="status">Loading the classroom…</span>
+  <div id="slow" hidden><p>Still loading? You can watch the mission while you wait.</p>
+    <a href="https://github.com/PJB1906/firefly/releases/latest/download/Firefly-Demo.mp4" target="_blank" rel="noopener">Watch 100-second film</a>
+    <a href="">Retry</a>
+  </div>
+</main>
+<script>
+  if(new URLSearchParams(location.search).get('demo')==='blackout'){
+    document.querySelector('#start h1').textContent='Mission Blackout';
+    document.querySelector('#brief').textContent='Choose two devices to lose. Can you recover the missing experiments in sixty seconds?';
+  }
+  window.missionStage=(n,text)=>{
+    const start=document.querySelector('#start');
+    if(start){start.querySelector('progress').value=n;start.querySelector('#stage').textContent=text;}
+  };
+  const fallback=setTimeout(()=>{const el=document.querySelector('#slow');if(el)el.hidden=false},7000);
+  window.addEventListener('flutter-first-frame',()=>{clearTimeout(fallback);document.getElementById('start')?.remove()});
+</script>
 <script src="flutter_bootstrap.js" async></script></body>
 </html>

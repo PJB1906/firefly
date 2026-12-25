@@ -371,7 +371,11 @@ class _BoardState extends State<Board> {
             color: gold,
           ),
         ],
-        if (host && room['intervention'] != null) ...[
+        if (host && !app.solo) ...[
+          gap,
+          if (app.drill != null) BlackoutPanel(app) else DecisionPanel(app),
+        ],
+        if (host && app.drill == null && room['intervention'] != null) ...[
           gap,
           QuestionAnchor(
             key: ValueKey('watch-${room['rev']}'),
@@ -402,7 +406,7 @@ class _BoardState extends State<Board> {
               ),
             ),
         ],
-        if ((room['tracking'] as List? ?? []).isNotEmpty) ...[
+        if (!host && (room['tracking'] as List? ?? []).isNotEmpty) ...[
           gap,
           box(
             actions([
@@ -590,6 +594,10 @@ class _DiscoveryState extends State<Discovery> {
               FinalConstellation(Participation(room), compact: true),
               if (room['early'] == true)
                 copy('Teacher chose to reveal early.', color: gold),
+              gap,
+            ],
+            if (app.drill case final BlackoutRun run) ...[
+              run.summary(app),
               gap,
             ],
             tag('Mission debrief', color: colour),
