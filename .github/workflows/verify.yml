@@ -25,3 +25,6 @@ jobs:
         run: |
           export SERVERPOD_PASSWORD_database="$(openssl rand -hex 20)"
           dart test
+      - name: Exercise 100 offline decision scenarios
+        working-directory: firefly_server
+        run: dart run tool_eval.dart

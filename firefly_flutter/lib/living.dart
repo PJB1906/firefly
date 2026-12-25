@@ -495,10 +495,13 @@ class _Pilot extends State<Pilot> {
         Row(
           children: [
             Expanded(child: tag('Flight Director 4.0', color: mint)),
-            copy('Autopilot', size: 13),
-            Switch(
-              value: enabled,
-              onChanged: (v) => control(active: v),
+            ExcludeSemantics(child: copy('Autopilot', size: 13)),
+            Semantics(
+              label: 'Autopilot',
+              child: Switch(
+                value: enabled,
+                onChanged: (v) => control(active: v),
+              ),
             ),
           ],
         ),

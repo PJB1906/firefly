@@ -44,7 +44,7 @@ Widget routes(Json p) {
               size: 14,
             ),
             copy(
-              'Peak ${o["peak"]} jobs  ·  ${o["qr"]} QR  ·  ${o["switches"]} instrument swaps',
+              'Peak jobs ${o["peak"]}  ·  QR ${o["qr"]}  ·  Instrument swaps ${o["switches"]}',
               size: 13,
             ),
           ]),

@@ -23,6 +23,8 @@
     #start p{color:#cbdbfb;max-width:30em;margin:.75em auto}
     #start progress{display:block;accent-color:#ffda81;width:215px;height:6px;margin:32px auto 18px}
     #start a{color:#93eaff;padding:12px;display:inline-block}
+    #start #route a{font-size:14px;font-weight:600;text-decoration:none;margin:4px;padding:9px 14px;border-radius:10px;border:1px solid #89cfff40;background:#13233e}
+    #start #route a:first-child{color:#071327;background:#ffd16d}
     #start .orbit{width:78px;height:78px;border-radius:50%;border:1px solid #9ab6ff63;margin:0 auto 28px;animation:turn 4s linear infinite}
     #start .orbit:before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#ffda81;box-shadow:0 0 20px 6px #ffd16d99;margin:4px}
     @keyframes turn{to{transform:rotate(360deg)}}
@@ -54,8 +56,17 @@
     document.querySelector('#start h1').textContent='Rescue a classroom';
     document.querySelector('#brief').textContent='One phone has failed. Choose your setup while the room loads.';
     document.querySelector('#route').hidden=false;
-    document.querySelector('#route').innerHTML='<a href="?demo=challenge">Free play</a><a href="?demo=1">Guided rescue</a><a href="?demo=live">Two devices</a><a href="?demo=blackout">Simulation</a>';
+    document.querySelector('#route').innerHTML='<a href="?demo=1">Start guided challenge</a><a href="?demo=challenge">Free play</a><a href="?demo=live">Two devices</a>';
   }
+  // Keep the in-flight engine and asset downloads when a visitor picks a route.
+  document.querySelector('#route').addEventListener('click',e=>{
+    const link=e.target.closest('a');
+    if(!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || window.fireflyStarted)return;
+    e.preventDefault();
+    history.replaceState(null,'',link.href);
+    document.querySelector('#brief').textContent='Opening '+link.textContent+'…';
+    document.querySelector('#route').hidden=true;
+  });
   if(['live','water','hybrid'].includes(mode)){
     document.querySelector('#start h1').textContent={live:'Live Blackout',water:'The Last Drop',hybrid:'Hybrid Blackout'}[mode];
     document.querySelector('#brief').textContent='Opening a six-team room. Ask students to open Firefly and choose Join a team.';

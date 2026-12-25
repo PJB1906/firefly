@@ -5,6 +5,7 @@ _flutter.loader.load({
     window.missionStage?.(2, "Preparing the instruments…");
     const runner = await initializer.initializeEngine();
     window.missionStage?.(3, "Opening Firefly…");
+    window.fireflyStarted=true;
     await runner.runApp();
   }
 });
