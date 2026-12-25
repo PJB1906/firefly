@@ -1,5 +1,15 @@
 # Firefly verification
 
+## Version 2.1.0 · Teacher-selected Claude review
+
+**Local.** Static analysis was clean. All 39 server tests, nine Flutter tests and 100 scripted scenarios passed. In the database concurrency test, four sessions competed for the last available Sonnet reservation. Exactly one succeeded. See [budget tests](../firefly_server/test/integration/budget_test.dart) and [routing and provider tests](../firefly_server/test/claude_test.dart).
+
+**Production.** Two paid calls in the hosted challenge returned model-assisted proposals. [Examples and limits](claude.md). After teacher approval the two-team plan showed both replacement readings received. The automated check expected different wording. A separate built-in replay verified the downloaded report with four accepted readings, two reassignments and two recoveries. All 15 simulated pairs of failures among six teams passed. The ten-client exercise, the four worlds, water recheck, lost connection and reconnection, protected team, invalid reading, no eligible recipient, shared votes, five roles, peer help and guided transfer were exercised in test rooms.
+
+**Voice and QR.** A fictional Hindi recording went through Gnani and the reviewed request used free OpenRouter. The browser lab was loaded and the scanner primed online before disconnecting its browser context. Simulated camera feeds exchanged the assignment and result with the online teacher. The team corrected its vote, received the reveal and answered the exit question.
+
+**Timing and device.** Across 20 scripted vote updates, delivery to the host stream took 411–493 ms, median 435.5 ms. These are client stream times on one network. Browser startup and rendering are separate. The installed Android 2.1.0 build 16 matched the APK digest. After a connection error during rollout, a retry opened a live challenge on the phone. Both routing previews were verified there. Paid calls ran in the web classroom. No new physical camera test or classroom pilot is claimed.
+
 ## Version 2.0.0 · Flight Director 4.0
 
 **What was tested.** The 2.0 release cycle covered 27 server tests, 9 Flutter tests and [100 scripted cases](scenarios-200.json). These include variations of the same command templates. They do not measure speech accuracy or classroom learning. Run `dart run tool_eval.dart` in firefly_server to repeat the fixtures. The final server regression covers a protected, overdue orbit lab after two transfers. A valid first pendulum report must remain usable even when the Director cannot move that orbit lab.

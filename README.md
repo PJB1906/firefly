@@ -1,14 +1,16 @@
-# Firefly 2.0 · No Team Left Behind
+# Firefly 2.1 · No Team Left Behind
 
 **If one phone dies, its group should still have a voice.** Firefly is a shared science lab for classrooms where learners outnumber connected devices. Designed for LightHouse × Serverpod, Track 01 · Here, Together.
 
-[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 110-second film**](https://github.com/PJB1906/firefly/releases/download/v2.0.0/Firefly-Demo.mp4) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v2.0.0/Firefly-Android.apk)
+[**Play Judge Mode**](https://firefly-lab.serverpod.space/?demo=judge) · [**Watch the 163-second film**](https://github.com/PJB1906/firefly/releases/download/v2.1.0/Firefly-Demo.mp4) · [Android test APK](https://github.com/PJB1906/firefly/releases/download/v2.1.0/Firefly-Android.apk)
 
 [![Firefly, a lander and a mystery planet](docs/mission.png)](https://firefly-lab.serverpod.space/?demo=judge)
 
 **One minute with Flight Director 4.0** · [Open the command centre](https://firefly-lab.serverpod.space/?demo=challenge) and flag two phones. Gold arrows propose a transfer. Protect the first recipient and see the route change. Open **Compare routes & what if?** to test a third failure. Mint arrows show approved assignments. Each replacement still needs a verified reading.
 
 [100 scripted scenarios](docs/scenarios-200.json) · [What the agent can do](docs/director.md) · [Reproduce the checks](docs/verification.md)
+
+**Optional Claude review** · In **Ask director**, try “Team 2 lost its phone” and select **Claude · auto**. The free preview shows Haiku. Choose the two-phone example to see Sonnet. Only the labelled paid button spends a request. [Usage limits and comparison](docs/claude.md)
 
 **Try to break the classroom.** [Launch the Judge’s Challenge](https://firefly-lab.serverpod.space/?demo=challenge). Flag Teams 2 and 4. Protect the first proposed recipient. Compare the revised plan and approve only if the teams can actually share. Inspect the approved alternatives under Mission replay → What if? End the room when finished.
 

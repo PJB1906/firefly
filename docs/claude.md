@@ -1,10 +1,17 @@
 # Claude in Flight Director
 
-Open [the private laptop challenge](http://localhost:8172/?demo=challenge) and choose **Ask director**. Enter the issue, choose Haiku or Sonnet, then press the button that says **1 paid call**. Each review starts on Built-in. Revisions, votes, retries of a lab and Autopilot do not invoke Claude. The model selection resets after a paid request, including a failed request. A teacher must still approve any handoff.
+In [the six-team challenge](https://firefly-lab.serverpod.space/?demo=challenge), choose **Ask director**. Select an example, then **Claude · auto**. Preview the model for free. Only the **1 paid call** button can request a paid review. The next review starts on Built-in, including after failure. Approving a handoff is a separate teacher decision.
 
-**Use Haiku for an occasional second opinion.** The built-in planner covered all six scripted tasks. Neither paid model won on task completion. Haiku returned valid proposals faster than Sonnet in this small exercise. We have no evidence here that Sonnet improves the outcome. Keep Sonnet for cases where a teacher specifically wants to try it.
+| Example | Server choice |
+|---|---|
+| Team 2 lost its phone | Haiku 4.5 |
+| Teams 2 and 4 offline. Protect team 6. 45 seconds left. | Sonnet 4.6 |
 
-## Measured comparison
+The [shared parser](../firefly_core/lib/brief.dart) uses Sonnet for multiple failed teams, or one failure with both a protected team and a time limit. Other eligible requests use Haiku. The server recomputes the choice from the text. A client cannot force a specific paid model. Choose Built-in to run the entire mission without an external planner.
+
+The hosted 2.1 check used one real request per example. Both returned a proposal. The second kept Team 6 free, routed the work to Teams 1 and 3 and verified both replacement reports after approval. These two observations establish that routing worked. They cannot tell us whether Sonnet improves outcomes.
+
+## Earlier two-step comparison
 
 [Case timings and sources](director-comparison.csv) · [Exact synthetic instructions and assertions](../firefly_server/tool/compare.dart)
 
@@ -21,12 +28,13 @@ One run per task, no speech samples or real students. Both Claude models ran thr
 
 ## Cost controls
 
-The original comparison used two model requests per task, one to choose an inspection and one to propose an action. It used 12 Messages calls per Claude model. The classroom version now picks the inspection locally and requests a proposal once. A separate browser check used one additional Haiku call, saw a Team 2 recovery proposal, then verified that revising the instruction returned to Built-in. The two-step medians above are not measurements of the single-call version. The single-call Sonnet path was verified with a mock transport. No cost estimate is inferred from request count.
+The original comparison used two model requests per task, one to choose an inspection and one to propose an action. It used 12 Messages calls per Claude model. The classroom version now picks the inspection locally and requests a proposal once. A separate browser check used one additional Haiku call, saw a Team 2 recovery proposal, then verified that revising the instruction returned to Built-in. The two-step medians above are not measurements of the single-call version. No cost estimate is inferred from request count.
 
 - Only `claude-haiku-4-5-20251001` and `claude-sonnet-4-6` are accepted by the direct Anthropic integration. No client-supplied URLs or arbitrary model IDs.
 - The normal app permits at most one direct Claude request per explicit review. Output is capped at 384 tokens. Invalid requests, unavailable trials and impossible transfers are checked before spending. There is no paid retry or automatic escalation to Sonnet.
-- Both Claude models share soft limits of two reviews per room and six per server process per UTC day, with a minimum three-second interval. Restarts and multiple processes affect these limits. Use an Anthropic workspace spending limit for a billing cap.
-- Leave personal data out of instructions. Reviewed text and a limited projection of classroom state go to the selected model. Raw microphone audio, room credentials, assignment tickets and the hidden target are excluded. Public rooms do not get Claude by default.
+- [Database reservations](../firefly_server/lib/src/director/budget.dart) cap all hosted Claude attempts at two per room, six per UTC day and 30 total. Sonnet also has sublimits of one per UTC day and five total. There is a five-second interval across all rooms. Failed attempts consume reservations. A database transaction serializes bookings before any paid request. Restarting the server or deleting a classroom leaves the reservations intact.
+- Background updates, votes, Autopilot and model previews spend no Claude credits. If a reservation fails or the provider is unavailable, the built-in planner can still propose a safe action. These are application limits on attempts. Other applications, standalone benchmarks and separate databases do not share the ledger. Total limits have no scheduled reset.
+- Leave personal data out of instructions. Reviewed text and a limited projection of classroom state go to the selected model. Raw microphone audio, room credentials, assignment tickets and the hidden target are excluded. The ledger retains the internal mission ID, timestamp and whether Sonnet was selected. It stores no transcript.
 
 ## Windows setup
 
@@ -38,7 +46,7 @@ dart run tool/web.dart
 ./tool/claude.ps1 Server
 ```
 
-The separate local Serverpod instance uses ports 8170–8173 and its own development database. Start it once, then visit the laptop link above. The Claude route requires a local development request or a room expressly enrolled by the operator via the Serverpod secrets `anthropicRoom` and `anthropicKey`. No Anthropic secret is required for free planning or automated tests. The locally configured server does not inherit the hosted Gnani or OpenRouter credentials.
+The separate local Serverpod instance uses ports 8170–8173 and its own development database. Start it once, then visit [the local challenge](http://localhost:8172/?demo=challenge). The Claude route requires a loopback development request or production mode, and the Serverpod secret `anthropicKey`. No Anthropic secret is required for free planning or automated tests. The locally configured server does not inherit the hosted Gnani or OpenRouter credentials.
 
 For free local checks, run `dart run tool/compare.dart local` from firefly_server. The free hosted comparison uses `dart run tool/compare.dart free` and consumes free request quota. For manual paid comparisons the Windows helper accepts Haiku or Sonnet with an explicit `-UseCredits` switch. This is a separate six-review test process. Adding `-TwoStep` reproduces the original two-request protocol and can double calls. Neither paid comparison runs in CI.
 
